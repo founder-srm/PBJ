@@ -247,7 +247,9 @@ function useChart(teamId, live = true, every = CHART_MS) {
     };
     load();
     const id = live ? setInterval(() => { if (visible()) load(); }, every) : null;
-    return () => { alive = false; if (id) clearInterval(id); };
+    const back = () => { if (live && visible()) load(); }; // catch up at once when the tab comes back
+    document.addEventListener('visibilitychange', back);
+    return () => { alive = false; if (id) clearInterval(id); document.removeEventListener('visibilitychange', back); };
   }, [teamId, live, every]);
   return data;
 }
