@@ -1,6 +1,6 @@
 # The PBJ Exchange, shop, surveys and Day 2 payout
 
-Owner area: **Dashboard & platform** (pages) + **Database** (`db/migrations/0006_exchange.sql`). Currency: **jellos** (the code still calls the amount component `PeanutAmount`).
+Owner area: **Dashboard & platform** (pages) + **Database** (`db/migrations/0006_exchange.sql`). Currency: **jellos**, shown with the `JelloAmount` component.
 
 Participants never see a formula. They see balances, prices, buttons and plain error messages. **Every rule is enforced by a database function**; the app only maps error codes to messages (`friendlyError()` in `src/lib/exchange.js`).
 

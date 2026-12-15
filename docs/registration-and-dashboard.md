@@ -54,7 +54,7 @@ Server action. Order of checks:
 
 Server, dynamic. Signed out → `/login`; no team → `/register`.
 
-Layout: a full-height sidebar fixed to the left edge of the screen (`.dash-side`, styles in `src/app/dashboard/dashboard.css`) with **Home**, **Shop**, **Leaderboard** and **Team Details**, plus the signed-in email and sign-out at the bottom. On phones (≤760px) it becomes a bottom tab bar. The page (header, content, footer) is offset by `--dash-side-w`. The selected item is navy (bright blue in dark mode), never red: red means an error.
+Layout: a full-height sidebar fixed to the left edge of the screen (`.dash-side`, styles in `src/app/dashboard/dashboard.css`) with **Home**, **Shop**, **Leaderboard** and **Team Details**, plus the signed-in email and sign-out at the bottom. On phones (≤760px) it becomes a bottom tab bar. The page (header, content, footer) is offset by `--dash-side-w`. The selected item is jello (`--butter` with `--on-butter` text) in both themes, never red: red means an error.
 
 The selected item comes from `?view=` (`home` default, `invest`, `shop`, `surveys`, `leaderboard`, `team`; the phone tab bar shows short labels for the long ones); the server renders only that view, so it works without JS and the URL can be shared. Members are only queried for the team view.
 
@@ -88,11 +88,11 @@ Copy lives in `src/app/dashboard/HomeStage.jsx` (`STAGE_BADGE` and one card per 
 See `docs/exchange.md`. Views `invest`, `shop` and `surveys` in the sidebar; data from `getExchange()`, `getShop()`, `getSurveys()` (`src/lib/exchange.js`); writes through the server actions `trade`, `buyItem`, `answerSurvey` (`src/app/dashboard/actions.js`), which call the database functions.
 
 ### Payments
-Razorpay **Payment Page** with a required field labelled **Team code**, plus a webhook (`payment.captured`) to `/api/razorpay/webhook` signed with `RAZORPAY_WEBHOOK_SECRET`. The webhook stores every payment in `payments`; a correct-amount payment whose code matches a **shortlisted** team runs `confirm_team_payment()` (stage → `paid`, 100,000 Peanuts, once). Anything else is `unmatched` with a note, for an organiser in `/admin/payments`. Before launch: make one test-mode payment and check that the code arrives in `payment.notes` (the webhook looks for a key like `team_code`, else any note value containing `PBJ`).
+Razorpay **Payment Page** with a required field labelled **Team code**, plus a webhook (`payment.captured`) to `/api/razorpay/webhook` signed with `RAZORPAY_WEBHOOK_SECRET`. The webhook stores every payment in `payments`; a correct-amount payment whose code matches a **shortlisted** team runs `confirm_team_payment()` (stage → `paid`, 100,000 jellos, once). Anything else is `unmatched` with a note, for an organiser in `/admin/payments`. Before launch: make one test-mode payment and check that the code arrives in `payment.notes` (the webhook looks for a key like `team_code`, else any note value containing `PBJ`).
 
 ## Admin (`src/app/admin/*`)
 Organisers and admins only (`users.role`; set it in the DB). The layout calls `requireOrganiser()` (`src/lib/admin.js`) and every server action in `admin/actions.js` re-checks.
-- **Teams**: filter by stage, watch videos, Shortlist / Not shortlisted / Undo, Mark paid by hand (with a reference), Withdraw. Shows each team's Peanuts.
+- **Teams**: filter by stage, watch videos, Shortlist / Not shortlisted / Undo, Mark paid by hand (with a reference), Withdraw. Shows each team's jellos.
 - **Team detail** (`/admin/teams/[id]`, click a team anywhere in admin): leader phone, login and college email, all members, available and locked jellos, teams it invested in and its investors (net jellos and shares), the full ledger with **Adjust wallet** (reason required), shop purchases, judging marks per round and judge, payments, and the same actions plus Set venue.
 - **Payments**: match an unmatched payment to a shortlisted team, or ignore it (e.g. refunded).
 - **Venues**: add venues (`rooms`); move any paid team to a venue by hand; **Place unassigned teams** (fills the emptiest venues first, keeps existing assignments) or **Reshuffle all teams** (random, equal sizes; refused while a pitch is open). Both use `divideEvenly()` in `src/lib/venues.js`. Start/Next/End pitch (one open pitch per venue).

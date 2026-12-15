@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Badge, Button, Input, PeanutAmount } from '../../design-system/components.jsx';
+import { Badge, Button, Input, JelloAmount } from '../../design-system/components.jsx';
 import { PriceChart, Sparkline } from './charts.jsx';
 import { trade } from './actions.js';
 
@@ -89,17 +89,17 @@ export default function ExchangePanel({ initial }) {
       <dl className="ex-wallet">
         <div>
           <dt>Available</dt>
-          <dd><PeanutAmount value={wallet.available} size="md" /></dd>
+          <dd><JelloAmount value={wallet.available} size="md" /></dd>
           <span className="ex-note">Spend or invest this.</span>
         </div>
         <div>
           <dt>Locked incoming</dt>
-          <dd><PeanutAmount value={wallet.locked} size="md" /></dd>
+          <dd><JelloAmount value={wallet.locked} size="md" /></dd>
           <span className="ex-note">Invested in you. Yours when investing closes.</span>
         </div>
         <div>
           <dt>Invested</dt>
-          <dd><PeanutAmount value={invested} size="md" /></dd>
+          <dd><JelloAmount value={invested} size="md" /></dd>
           <Meter value={invested} min={limits.min} max={limits.max} />
           <span className="ex-note">Invest {fmt(limits.min)} to {fmt(limits.max)} in total.</span>
         </div>
@@ -119,13 +119,13 @@ export default function ExchangePanel({ initial }) {
       {payout ? (
         <section className="ex-section" aria-labelledby="ex-returns">
           <h2 id="ex-returns" className="ex-h">What your investments returned</h2>
-          <p className="ex-total">You got <PeanutAmount value={payout.total} size="md" /> back.</p>
+          <p className="ex-total">You got <JelloAmount value={payout.total} size="md" /> back.</p>
           <ul className="ex-rows">
             {payout.rows.map((r) => (
               <li key={r.name} className="ex-row ex-row-static">
                 <span className="ex-name">{r.name}</span>
                 <span className="ex-meta">Put in {fmt(r.cost)} · {fmtShares(r.shares)} shares × {fmtPrice(r.perShare)}</span>
-                <span className="ex-amt"><PeanutAmount value={r.amount} size="sm" /></span>
+                <span className="ex-amt"><JelloAmount value={r.amount} size="sm" /></span>
               </li>
             ))}
             {payout.rows.length === 0 ? <li className="ex-empty">Your team had no investments.</li> : null}
@@ -190,7 +190,7 @@ export default function ExchangePanel({ initial }) {
               <li key={h.id} className="ex-row ex-row-static ex-hold">
                 <span className="ex-name"><i className={`ex-key c${i % 5}`} aria-hidden="true" />{h.name}</span>
                 <span className="ex-meta">{fmtShares(h.shares)} shares · price {fmtPrice(h.price)}</span>
-                <span className="ex-amt"><PeanutAmount value={h.cost} size="sm" /></span>
+                <span className="ex-amt"><JelloAmount value={h.cost} size="sm" /></span>
               </li>
             ))}
           </ul>
@@ -207,7 +207,7 @@ export default function ExchangePanel({ initial }) {
               <li key={r.name} className="ex-row ex-row-static">
                 <span className="ex-name">{r.name}</span>
                 <span className="ex-meta">{fmtShares(r.shares)} shares</span>
-                <span className="ex-amt"><PeanutAmount value={r.cost} size="sm" /></span>
+                <span className="ex-amt"><JelloAmount value={r.cost} size="sm" /></span>
               </li>
             ))}
           </ul>
@@ -282,13 +282,14 @@ function TeamDetail({ team: t, state, inSide, onDone }) {
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     row?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
   }, [inSide]);
-  const [side, setSide] = useState('invest');
+  // Open on Pull out when the team can't take more from us (we're at the per-team cap) but we hold some.
+  const [side, setSide] = useState(t.maxInvest <= 0 && t.cost > 0 ? 'pull_out' : 'invest');
   const [amount, setAmount] = useState('');
   const [msg, setMsg] = useState(null);
   const [busy, start] = useTransition();
   const { canTrade, room, limits } = state;
   const canPull = t.cost > 0;
-  const mode = side === 'pull_out' && canPull ? 'pull_out' : 'invest';
+  const mode = canPull && (side === 'pull_out' || t.maxInvest <= 0) ? 'pull_out' : 'invest';
   const max = mode === 'invest' ? t.maxInvest : t.cost;
   const n = Number(amount);
   const sinceOpen = data ? ((t.price - data.startPrice) / data.startPrice) * 100 : null;

@@ -1,6 +1,6 @@
 // The "What to do now" card on the dashboard home: one panel per effective stage (see src/lib/stage.js).
 // Server component; all dates come from event_schedule and are formatted in IST here.
-import { Badge, Button, Countdown, PeanutAmount } from '../../design-system/components.jsx';
+import { Badge, Button, Countdown, JelloAmount } from '../../design-system/components.jsx';
 import { formatDate, formatDateTime } from '../../lib/event.js';
 import { windowState } from '../../lib/stage.js';
 import { AutoRefresh, CopyCode } from './bits.jsx';
@@ -129,7 +129,7 @@ function LiveCard({ exchange: ex }) {
     <Card eyebrow={`Live · ${room.name}`} title={title} body={body}>
       <div className="dash-live-row">
         <Badge tone={room.state === 'open' ? 'gain' : 'cloud'}>Investing: {room.stateLabel}</Badge>
-        <span className="note">Invested <PeanutAmount value={invested} size="sm" /> of {fmt(limits.max)}</span>
+        <span className="note">Invested <JelloAmount value={invested} size="sm" /> of {fmt(limits.max)}</span>
       </div>
       {room.state === 'open' && invested < limits.min ? <p className="note">Invest at least {fmt(limits.min)} before investing closes, or the difference is taken from your jellos.</p> : null}
       <Button href="/dashboard?view=invest">{ex.payout ? 'See your returns' : 'Go to Invest'}</Button>

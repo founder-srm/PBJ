@@ -1,5 +1,5 @@
 // The Shop view (server). Stock is re-read every few seconds (AutoRefresh) so "left" and "Sold out" stay live.
-import { Badge, PeanutAmount } from '../../design-system/components.jsx';
+import { Badge, JelloAmount } from '../../design-system/components.jsx';
 import { formatDateTime } from '../../lib/event.js';
 import { AutoRefresh } from './bits.jsx';
 import ShopBuy from './ShopBuy.jsx';
@@ -31,7 +31,7 @@ export default function ShopView({ items, available, playing }) {
   return (
     <>
       <AutoRefresh ms={5000} />
-      <p className="ex-note">You have <PeanutAmount value={available} size="sm" /> to spend. One of each item per team. Jellos you spend are gone.</p>
+      <p className="ex-note">You have <JelloAmount value={available} size="sm" /> to spend. One of each item per team. Jellos you spend are gone.</p>
       {!playing ? <p className="dash-alert">The shop is for teams that have paid the entry fee.</p> : null}
       <ul className="shop-list">
         {items.map((item) => {
@@ -41,7 +41,7 @@ export default function ShopView({ items, available, playing }) {
             <li key={item.id} className={`shop-item is-${item.status}`}>
               <div className="shop-top">
                 <h2 className="shop-name">{item.name}</h2>
-                <PeanutAmount value={item.price} size="md" />
+                <JelloAmount value={item.price} size="md" />
               </div>
               {item.description ? <p className="shop-desc">{item.description}</p> : null}
               <div className="shop-meta">

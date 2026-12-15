@@ -29,7 +29,7 @@ export default function Board({ token, initial }) {
     <main className="board">
       <header className="board-head">
         <div>
-          <p className="board-eyebrow">PBJ Exchange</p>
+          <p className="eyebrow board-eyebrow">PBJ Exchange</p>
           <h1 className="board-title">{room.name}</h1>
         </div>
         <div className="board-state">
@@ -98,7 +98,7 @@ function Candles({ chart }) {
           <g key={c.t} className={up ? 'candle up' : 'candle down'}>
             <line x1={x} x2={x} y1={y(c.h)} y2={y(c.l)} />
             <rect x={x - bodyW / 2} y={top} width={bodyW} height={Math.max(2, bottom - top)} rx="1.5" />
-            {i % every === 0 ? <text className="axis" x={x} y={H - 10} textAnchor="middle">{label(c.t)}</text> : null}
+            {i % every === 0 ? <text className="axis" x={x} y={H - 10} textAnchor={i === 0 ? 'start' : x > W - padR - 40 ? 'end' : 'middle'}>{label(c.t)}</text> : null}
           </g>
         );
       })}

@@ -130,7 +130,7 @@ Ledger rows are permanent, so test these on a Neon branch, not `main`.
 - Import `sql` from `src/lib/db.js` (server-only). It's the Neon HTTP driver: `` await sql`select … where id = ${id}` `` returns an array of rows. Values are always parameterised; never build SQL strings.
 - Multi-statement atomic writes: `sql.transaction([sql`…`, sql`…`])` (non-interactive; generate ids in JS with `crypto.randomUUID()` so later statements can reference them).
 - Arrays: `where ra_number = any(${array})` works.
-- `bigint` and `numeric` come back as strings; wrap with `Number()` for display (Peanut amounts fit safely).
+- `bigint` and `numeric` come back as strings; wrap with `Number()` for display (jello amounts fit safely).
 
 ## Ad-hoc inspection
 

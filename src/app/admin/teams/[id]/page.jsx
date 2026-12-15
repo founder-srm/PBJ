@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PeanutAmount } from '../../../../design-system/components.jsx';
+import { JelloAmount } from '../../../../design-system/components.jsx';
 import { sql } from '../../../../lib/db.js';
 import { formatDateTime, getSettings } from '../../../../lib/event.js';
 import { assignVenue, markPaid, setReview, withdrawTeam } from '../../actions.js';
@@ -88,9 +88,9 @@ export default async function AdminTeam({ params, searchParams }) {
       {msg ? <p className="admin-msg" role="status">{msg}</p> : null}
 
       <div className="admin-stats">
-        <div className="admin-panel"><p className="admin-sub">Available jellos</p><PeanutAmount value={Number(team.available)} size="md" /><p className="admin-sub">+ {Number(team.locked).toLocaleString('en-US')} locked · total {Number(team.balance).toLocaleString('en-US')}</p></div>
-        <div className="admin-panel"><p className="admin-sub">Invested in others</p><PeanutAmount value={invested} size="md" /><p className="admin-sub">{settings.budgetMin.toLocaleString('en-US')}–{settings.budgetMax.toLocaleString('en-US')} required · {made.length} teams</p></div>
-        <div className="admin-panel"><p className="admin-sub">Raised from others</p><PeanutAmount value={raised} size="md" /><p className="admin-sub">from {received.length} teams · share price {Number(team.price).toFixed(1)}</p></div>
+        <div className="admin-panel"><p className="admin-sub">Available jellos</p><JelloAmount value={Number(team.available)} size="md" /><p className="admin-sub">+ {Number(team.locked).toLocaleString('en-US')} locked · total {Number(team.balance).toLocaleString('en-US')}</p></div>
+        <div className="admin-panel"><p className="admin-sub">Invested in others</p><JelloAmount value={invested} size="md" /><p className="admin-sub">{settings.budgetMin.toLocaleString('en-US')}–{settings.budgetMax.toLocaleString('en-US')} required · {made.length} teams</p></div>
+        <div className="admin-panel"><p className="admin-sub">Raised from others</p><JelloAmount value={raised} size="md" /><p className="admin-sub">from {received.length} teams · share price {Number(team.price).toFixed(1)}</p></div>
       </div>
 
       <div className="admin-grid admin-grid-wide">
@@ -210,7 +210,7 @@ export default async function AdminTeam({ params, searchParams }) {
                   <tr key={e.id}>
                     <td>{when(e.created_at)}</td>
                     <td><code>{e.entry_type}</code></td>
-                    <td><PeanutAmount value={Number(e.amount)} size="sm" signed /></td>
+                    <td><JelloAmount value={Number(e.amount)} size="sm" signed /></td>
                     <td>{e.bucket}</td>
                     <td>{e.other_id ? <Link href={`/admin/teams/${e.other_id}`}>{e.other}</Link> : '—'}</td>
                     <td>{e.memo ?? (e.ref && !e.ref.startsWith('trade:') ? e.ref : '—')}</td>
@@ -260,12 +260,12 @@ function InvestTable({ title, rows, total, empty }) {
               {rows.map((r) => (
                 <tr key={r.team_id}>
                   <td><Link href={`/admin/teams/${r.team_id}`}>{r.name}</Link></td>
-                  <td><PeanutAmount value={Number(r.total)} size="sm" /></td>
+                  <td><JelloAmount value={Number(r.total)} size="sm" /></td>
                   <td>{Number(r.shares).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
                   <td>{formatDateTime(new Date(r.last_at))}</td>
                 </tr>
               ))}
-              <tr><td><strong>Total</strong></td><td><PeanutAmount value={total} size="sm" /></td><td colSpan={2} /></tr>
+              <tr><td><strong>Total</strong></td><td><JelloAmount value={total} size="sm" /></td><td colSpan={2} /></tr>
             </tbody>
           </table>
         </div>

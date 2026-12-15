@@ -2,7 +2,7 @@
 
 // Header and footer shared by every page. Links are absolute so they work from any route.
 import { useEffect, useState } from 'react';
-import { Button, Footer, NavBar } from './design-system/components.jsx';
+import { Button, Footer, NavBar, SandwichLayers } from './design-system/components.jsx';
 import { authClient } from './lib/auth/client.js';
 import { useViewerStatus } from './lib/useViewerStatus.js';
 
@@ -108,6 +108,8 @@ export function TeamCta({ size = 'lg' }) {
 
 export function SiteFooter() {
   return (
+    <>
+    <SandwichLayers className="site-layers" />
     <Footer
       logos={[
         { src: '/brand/founders-club.png', alt: 'Founders Club', height: 72 },
@@ -119,5 +121,6 @@ export function SiteFooter() {
         { title: 'Teams', links: [{ label: 'Register', href: REGISTER_HREF }, { label: 'Home', href: '/' }] },
       ]}
     />
+    </>
   );
 }

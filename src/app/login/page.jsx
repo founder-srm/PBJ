@@ -27,7 +27,7 @@ export default async function LoginPage() {
             <ol className="signin-steps">
               <li><b>Sign in</b><span>Leader only, with a personal email or Google.</span></li>
               <li><b>Register the team</b><span>Names, RA numbers and SRM emails for all {'2–4'} members.</span></li>
-              <li><b>Open your dashboard</b><span>Peanuts, the shop and the leaderboard live there.</span></li>
+              <li><b>Open your dashboard</b><span>Jellos, the shop and the leaderboard live there.</span></li>
             </ol>
           </div>
           <LoginPanel />

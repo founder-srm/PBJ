@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { sql } from '../../../lib/db.js';
 import { formatDateTime } from '../../../lib/event.js';
 import { STAGES } from '../../../lib/stage.js';
-import { PeanutAmount } from '../../../design-system/components.jsx';
+import { JelloAmount } from '../../../design-system/components.jsx';
 import { checkVideoLinks, markPaid, setReview, withdrawTeam } from '../actions.js';
 import { STAGE_LABEL as LABEL } from '../labels.js';
 
@@ -59,7 +59,7 @@ export default async function AdminTeams({ searchParams }) {
                   <td>{LABEL[t.stage]}{t.payment_ref ? <><br /><small>{t.payment_ref}</small></> : null}</td>
                   <td>{t.pitch_video_url ? <><a href={t.pitch_video_url} target="_blank" rel="noopener noreferrer">Watch</a><br /><small>{formatDateTime(new Date(t.pitch_submitted_at))}</small></> : '—'}</td>
                   <td>{t.room ?? '—'}</td>
-                  <td><PeanutAmount value={Number(t.balance)} size="sm" /></td>
+                  <td><JelloAmount value={Number(t.balance)} size="sm" /></td>
                   <td>
                     <div className="admin-actions">
                       {['in_review', 'shortlisted', 'not_shortlisted'].includes(t.stage) && t.pitch_submitted_at ? (

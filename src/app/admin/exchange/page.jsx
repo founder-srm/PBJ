@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PeanutAmount } from '../../../design-system/components.jsx';
+import { JelloAmount } from '../../../design-system/components.jsx';
 import { sql } from '../../../lib/db.js';
 import { formatDateTime, getSettings } from '../../../lib/event.js';
 import { MARKET_LABEL } from '../../../lib/exchange.js';
@@ -92,7 +92,7 @@ export default async function AdminExchange({ searchParams }) {
                     {here.map((t) => (
                       <tr key={t.id}>
                         <td><Link href={`/admin/teams/${t.id}`}>{t.name}</Link></td>
-                        <td><PeanutAmount value={Number(t.available)} size="sm" /></td>
+                        <td><JelloAmount value={Number(t.available)} size="sm" /></td>
                         <td>{fmt(t.locked)}</td>
                         <td className={Number(t.invested) < settings.budgetMin ? 'admin-warn-cell' : undefined}>{fmt(t.invested)}</td>
                         <td>{Number(t.price).toFixed(1)}</td>

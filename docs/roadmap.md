@@ -6,7 +6,7 @@ Suggested route layout so features don't collide: one folder per feature under `
 
 | Feature | Route(s) | Tables / views | Notes |
 | --- | --- | --- | --- |
-| **Fee payment → Peanuts** | done: `/api/razorpay/webhook`, `/admin/payments` | `payments`, `confirm_team_payment()` | Before launch: create the Razorpay Payment Page (required “Team code” field), the webhook and `RAZORPAY_WEBHOOK_SECRET`; make one test-mode payment to confirm the notes key. |
+| **Fee payment → jellos** | done: `/api/razorpay/webhook`, `/admin/payments` | `payments`, `confirm_team_payment()` | Before launch: create the Razorpay Payment Page (required “Team code” field), the webhook and `RAZORPAY_WEBHOOK_SECRET`; make one test-mode payment to confirm the notes key. |
 | **Rooms / venues** | done: `/admin/venues` | `rooms`, `teams.room_id`, `pitches` | |
 | **Exchange (invest), shop, surveys, Day 2 payout** | done: `/dashboard?view=invest\|shop\|surveys`, `/board/<token>`, `/admin/exchange`, `/admin/scores`, `/admin/shop` | see `docs/exchange.md` | Migration `0006` is on the `dry-run` branch; apply it to main before the code ships. |
 | **Leaderboard** | dashboard `?view=leaderboard` | view `leaderboard` | The per-room projector board is done (`/board/<token>`); the overall leaderboard still needs verified users (counting sign-ups and the shortlist come later). |

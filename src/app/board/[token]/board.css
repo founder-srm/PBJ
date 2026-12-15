@@ -3,7 +3,7 @@
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "head head" "candles bars";
   background: var(--sky); color: var(--ink); font-family: var(--font-sans); }
 .board-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
-.board-eyebrow { margin: 0; font-weight: 700; color: var(--jelly-text); font-size: clamp(14px, 1.2vw, 20px); }
+.board-eyebrow { margin: 0; font-size: clamp(15px, 1.2vw, 20px); }
 .board-title { margin: 0; font-family: var(--font-display); font-size: clamp(32px, 4vw, 64px); line-height: 1; font-weight: 700; }
 .board-state { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: clamp(16px, 1.4vw, 24px); }
 .board-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--line-strong); }

@@ -7,7 +7,7 @@ export const EVENT = {
 
 export const DAYS = [
   {
-    label: 'DAY 1',
+    label: 'Day 1',
     date: '15 Feb',
     title: 'Pitch & invest',
     body: '90-second pitches in your room, then invest in other teams and start building.',
@@ -19,7 +19,7 @@ export const DAYS = [
     ],
   },
   {
-    label: 'DAY 2',
+    label: 'Day 2',
     date: '16 Feb',
     title: 'Evaluate & launch',
     body: 'FC seniors judge every product. Then go out and win real users.',
@@ -31,7 +31,7 @@ export const DAYS = [
     ],
   },
   {
-    label: 'DAY 3',
+    label: 'Day 3',
     date: '17 Feb',
     title: 'Finals',
     body: 'The top 15 pitch to DEI. Winners are pre-incubated.',
@@ -44,9 +44,9 @@ export const DAYS = [
 ];
 
 export const FAQS = [
-  { q: 'Do we get our ₹200 back?', a: 'It comes back as 100,000 Peanuts to invest and spend during the event. Peanuts are virtual and can never be exchanged for money.' },
+  { q: 'Do we get our ₹200 back?', a: 'It comes back as 100,000 jellos to invest and spend during the event. Jellos are virtual and can never be exchanged for money.' },
   { q: 'Can first-years take part?', a: 'Yes. Most teams will be first-years, and AI and no-code tools are allowed for building.' },
-  { q: 'How big can a team be?', a: 'Two to four members. The fee is per team, so every team starts with the same 100,000 Peanuts.' },
+  { q: 'How big can a team be?', a: 'Two to four members. The fee is per team, so every team starts with the same 100,000 jellos.' },
   { q: 'What counts as a user?', a: 'A student who signs in with their college account through your team’s PBJ link. Each person counts once, and participants don’t count.' },
   { q: 'Do we have to stay overnight?', a: 'No. The event runs within college hours each day. You can keep building at home after 5 PM.' },
 ];

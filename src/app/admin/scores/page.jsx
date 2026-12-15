@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PeanutAmount } from '../../../design-system/components.jsx';
+import { JelloAmount } from '../../../design-system/components.jsx';
 import { sql } from '../../../lib/db.js';
 import { formatDateTime, getSettings } from '../../../lib/event.js';
 import { MARKET_LABEL } from '../../../lib/exchange.js';
@@ -111,7 +111,7 @@ export default async function AdminScores({ searchParams }) {
                   <td>{t.absent ? 'Absent' : t.score == null ? '—' : Number(t.score)}</td>
                   <td>{pps(t.payout_per_share)}</td>
                   <td>{Number(t.shares_out).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
-                  <td><PeanutAmount value={Number(t.payout)} size="sm" /></td>
+                  <td><JelloAmount value={Number(t.payout)} size="sm" /></td>
                 </tr>
               ))}
             </tbody>

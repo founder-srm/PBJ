@@ -178,7 +178,17 @@ function blobGeometry(outline, { top, bottom, rings = 42, sharp = 6, height = ()
   const R = rings;
   const positions = [];
   const uvs = [];
-  const push = (x, y, h) => { positions.push(x, h, -y); uvs.push(x, y); };
+  const sphere = [];
+  const rho = [];
+  // Where each vertex goes when the spread curls into a ball: the top face wraps the upper hemisphere,
+  // the bottom face the lower one, and the rim becomes the equator.
+  const dirs = outline.map((p) => { const ox = p.x - CENTER.x, oz = -(p.y - CENTER.y), l = Math.hypot(ox, oz) || 1; return [ox / l, oz / l]; });
+  const push = (x, y, h, j = -1, t = 0, phi = 0) => {
+    positions.push(x, h, -y); uvs.push(x, y); rho.push(t);
+    const [dx, dz] = j < 0 ? [0, 0] : dirs[j];
+    sphere.push(Math.sin(phi) * dx, Math.cos(phi), Math.sin(phi) * dz);
+  };
+  const ringT = (k) => 1 - (1 - k / R) ** 1.8;
 
   const ringPoint = (k, j) => {
     const u = k / R;
@@ -197,7 +207,7 @@ function blobGeometry(outline, { top, bottom, rings = 42, sharp = 6, height = ()
   for (let k = 1; k <= R; k++) {
     for (let j = 0; j < S; j++) {
       const q = ringPoint(k, j);
-      push(q.x, q.y, q.e * top + height(q.x, q.y) * Math.pow(q.e, 0.35) - q.drop);
+      push(q.x, q.y, q.e * top + height(q.x, q.y) * Math.pow(q.e, 0.35) - q.drop, j, ringT(k), ringT(k) * Math.PI / 2);
     }
   }
   // Bottom: rings R-1..1, then centre.
@@ -205,11 +215,11 @@ function blobGeometry(outline, { top, bottom, rings = 42, sharp = 6, height = ()
   for (let k = R - 1; k >= 1; k--) {
     for (let j = 0; j < S; j++) {
       const q = ringPoint(k, j);
-      push(q.x, q.y, -q.e * bottom - q.drop);
+      push(q.x, q.y, -q.e * bottom - q.drop, j, ringT(k), Math.PI - ringT(k) * Math.PI / 2);
     }
   }
   const bottomCentre = positions.length / 3;
-  push(CENTER.x, CENTER.y, -bottom);
+  push(CENTER.x, CENTER.y, -bottom, -1, 0, Math.PI);
 
   const topRing = (k, j) => 1 + (k - 1) * S + (j % S);
   const botRing = (k, j) => (k === R ? topRing(R, j) : bottomStart + (R - 1 - k) * S + (j % S));
@@ -229,10 +239,95 @@ function blobGeometry(outline, { top, bottom, rings = 42, sharp = 6, height = ()
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('aSphere', new THREE.Float32BufferAttribute(sphere, 3));
+  geo.setAttribute('aRho', new THREE.Float32BufferAttribute(rho, 1));
   geo.setIndex(idx);
   geo.translate(0, -(top - bottom) / 2, 0);
   geo.computeVertexNormals();
   return geo;
+}
+
+/* ---------- Balls: the spreads curl up like a liquid ---------- */
+// Each spread can turn into a floating ball of liquid (uBall 0 = spread flat on its slice, 1 = ball). It curls
+// from the rim inwards (aRho), wraps onto a sphere (aSphere), lifts off the bread (uLift) and keeps a soft
+// jiggle. uEnergy is kicked by Stage.jsx whenever uBall changes: it wobbles and squashes the ball, and sends a
+// ripple across the spread when a ball splats back down. All of it runs in the vertex shader.
+const BALL_GLSL = /* glsl */ `
+attribute vec3 aSphere;
+attribute float aRho;
+uniform float uBall;
+uniform float uTime;
+uniform float uEnergy;
+uniform float uRadius;
+uniform float uLift;
+uniform float uJiggle;
+uniform float uSpeed;
+uniform vec3 uShape;
+uniform float uLobe;
+float ballCurl() { return smoothstep(0.0, 1.0, uBall * 1.6 - (1.0 - aRho) * 0.6); }
+// The floating blob's surface in direction d. Not a ball: a flattened dollop (uShape) with big, slowly
+// shifting lobes (uLobe) so its outline is never round, plus smaller ripples; uEnergy adds a wobble and a
+// squash after every change.
+vec3 ballAt(vec3 d) {
+  float t = uTime * uSpeed;
+  float lobes = uLobe * (0.55 * sin(2.0 * d.x + 1.7 * d.z + t * 0.6) + 0.45 * cos(2.6 * d.z - 1.3 * d.x - t * 0.5)
+      + 0.35 * sin(3.3 * d.x - 2.2 * d.z + d.y + t * 0.8));
+  float wob = uJiggle * (0.6 * sin(3.0 * d.x + t * 1.3) * cos(2.0 * d.y + t * 1.1) + 0.4 * sin(4.0 * d.z - t * 1.7)
+      + 0.35 * sin(7.0 * d.x + t * 2.1) * sin(6.0 * d.y - t * 1.7) * sin(8.0 * d.z + t * 1.9))
+    + uEnergy * 0.09 * sin(3.0 * d.x - t * 2.0) * cos(3.0 * d.z + t * 1.6);
+  float squash = uEnergy * 0.16 * sin(t * 9.0);
+  vec3 p = d * uRadius * (1.0 + lobes + wob) * uShape;
+  p.y *= 1.0 - squash;
+  p.xz *= 1.0 + squash * 0.5;
+  return p;
+}
+vec3 ballPoint() { return vec3(0.0, uLift * smoothstep(0.35, 1.0, uBall), -0.06) + ballAt(aSphere); }
+// Normal of the lumpy surface, from two nearby points on it.
+vec3 ballNormal() {
+  vec3 d = aSphere;
+  vec3 t1 = normalize(cross(d, abs(d.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 t2 = cross(d, t1);
+  vec3 p0 = ballAt(d);
+  vec3 n = normalize(cross(ballAt(normalize(d + t1 * 0.02)) - p0, ballAt(normalize(d + t2 * 0.02)) - p0));
+  return dot(n, d) < 0.0 ? -n : n;
+}
+vec3 sheetPoint(vec3 p) {
+  float r = length(p.xz - vec2(0.0, -0.06));
+  p.y += uEnergy * (1.0 - uBall) * 0.05 * sin(r * 10.0 - uTime * 12.0) * smoothstep(0.0, 0.4, r);
+  return p;
+}
+`;
+
+// Patches a material (and a matching shadow-depth material) with the ball morph. Returns the shared uniforms.
+// `flat` (optional): a colour the surface blends towards as it rounds up, so a streaky spread becomes a smooth ball.
+// `shape` stretches the blob (x, y = thickness, z); `lobe` is how far its outline bulges in and out.
+function ballify(material, key, { radius, lift, jiggle, speed, flat, shape, lobe }) {
+  const uniforms = {
+    uBall: { value: 0 }, uTime: { value: 0 }, uEnergy: { value: 0 },
+    uRadius: { value: radius }, uLift: { value: lift }, uJiggle: { value: jiggle }, uSpeed: { value: speed },
+    uShape: { value: new THREE.Vector3(...shape) }, uLobe: { value: lobe },
+    uFlat: { value: new THREE.Color(flat || '#000000') }, uFlatMix: { value: flat ? 0.35 : 0 },
+  };
+  const patch = (shader, withNormal) => {
+    Object.assign(shader.uniforms, uniforms);
+    let v = BALL_GLSL + shader.vertexShader;
+    if (withNormal) {
+      v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  objectNormal = normalize(mix(objectNormal, ballNormal(), ballCurl()));');
+    }
+    shader.vertexShader = v.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = mix(sheetPoint(transformed), ballPoint(), ballCurl());')
+      .replace('void main() {', 'varying float vCurl;\nvoid main() {\n  vCurl = ballCurl();');
+    if (withNormal) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('void main() {', 'uniform vec3 uFlat;\nuniform float uFlatMix;\nvarying float vCurl;\nvoid main() {')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, uFlat, vCurl * uFlatMix);');
+    }
+  };
+  material.onBeforeCompile = (shader) => patch(shader, true);
+  material.customProgramCacheKey = () => 'ball-' + key;
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depth.onBeforeCompile = (shader) => patch(shader, false);
+  depth.customProgramCacheKey = () => 'ball-depth-' + key;
+  return { uniforms, depth };
 }
 
 /* ---------- Canvas textures ---------- */
@@ -318,9 +413,10 @@ function crumbTextures(size = 1024) {
   for (let i = 0; i < size * size; i++) {
     const h = height[i];
     const x = i % size, y = (i / size) | 0;
-    const m = n(x / (140 * px) + 9, y / (140 * px)) * 0.04; // soft mottling
-    // holes: warm shadowed cream; walls: bright cream
-    const cr = 194 + (242 - 194) * h, cg = 156 + (226 - 156) * h, cb = 104 + (192 - 104) * h;
+    // Toasting is uneven: broad darker and lighter patches across the face.
+    const m = n(x / (140 * px) + 9, y / (140 * px)) * 0.06 - (0.5 + 0.5 * n(x / (80 * px) + 31, y / (80 * px) + 7)) * 0.14;
+    // Toasted crumb: holes stay a deeper brown in shadow, the cell walls catch golden colour.
+    const cr = 166 + (224 - 166) * h, cg = 104 + (164 - 104) * h, cb = 48 + (96 - 48) * h;
     img.data[i * 4] = cr * (1 + m); img.data[i * 4 + 1] = cg * (1 + m); img.data[i * 4 + 2] = cb * (1 + m * 1.2); img.data[i * 4 + 3] = 255;
     const bv = 40 + h * 200;
     bimg.data[i * 4] = bimg.data[i * 4 + 1] = bimg.data[i * 4 + 2] = bv; bimg.data[i * 4 + 3] = 255;
@@ -334,7 +430,7 @@ function crumbTextures(size = 1024) {
     const rx = (3 + r() * 5) * px, ry = rx * (1.3 + r() * 0.8);
     ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
     const gr = ctx.createRadialGradient(0, -rx * 0.2, 0, 0, 0, rx);
-    gr.addColorStop(0, 'rgba(160,122,74,0.75)'); gr.addColorStop(0.7, 'rgba(190,152,100,0.45)'); gr.addColorStop(1, 'rgba(190,152,100,0)');
+    gr.addColorStop(0, 'rgba(112,62,24,0.75)'); gr.addColorStop(0.7, 'rgba(150,92,42,0.45)'); gr.addColorStop(1, 'rgba(150,92,42,0)');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     bctx.save(); bctx.translate(x, y); bctx.scale(1, ry / rx);
     const bg = bctx.createRadialGradient(0, 0, 0, 0, 0, rx);
@@ -342,11 +438,12 @@ function crumbTextures(size = 1024) {
     bctx.fillStyle = bg; bctx.beginPath(); bctx.arc(0, 0, rx, 0, Math.PI * 2); bctx.fill(); bctx.restore();
   }
 
-  // Outside the slice (and on the edge) is crust colour; the crumb next to the crust is a touch denser and warmer.
+  // Outside the slice (and on the edge) is crust colour; toast browns most near the crust, so the edge of the
+  // face darkens in a wide band.
   const outside = (cx) => { cx.save(); traceBread(cx, map); cx.rect(0, 0, size, size); cx.clip('evenodd'); };
-  outside(ctx); ctx.fillStyle = '#b5743a'; ctx.fillRect(0, 0, size, size); ctx.restore();
+  outside(ctx); ctx.fillStyle = '#8a4b1c'; ctx.fillRect(0, 0, size, size); ctx.restore();
   outside(bctx); bctx.fillStyle = '#909090'; bctx.fillRect(0, 0, size, size); bctx.restore();
-  const ring = [[34, 'rgba(222,186,132,0.28)'], [18, 'rgba(206,160,98,0.5)'], [9, '#bf8346'], [4, '#9c5f2a']];
+  const ring = [[90, 'rgba(126,66,22,0.12)'], [56, 'rgba(126,66,22,0.16)'], [32, 'rgba(118,60,20,0.3)'], [16, 'rgba(104,52,16,0.5)'], [8, '#7a4016'], [4, '#5e300f']];
   ring.forEach(([w, col]) => {
     traceBread(ctx, map);
     ctx.lineWidth = w * px; ctx.strokeStyle = col; ctx.lineJoin = 'round'; ctx.stroke();
@@ -379,7 +476,7 @@ function crustTextures(size = 512) {
     const streak = per(x, y * 0.15, 24) * 0.5 + per(x, y, 6) * 0.5;
     const fine = per(x, y, 60);
     const t = 0.5 + streak * 0.35 + fine * 0.12;
-    img.data[i * 4] = 176 + t * 48; img.data[i * 4 + 1] = 112 + t * 44; img.data[i * 4 + 2] = 56 + t * 30; img.data[i * 4 + 3] = 255;
+    img.data[i * 4] = 142 + t * 52; img.data[i * 4 + 1] = 80 + t * 42; img.data[i * 4 + 2] = 34 + t * 24; img.data[i * 4 + 3] = 255;
     const bv = 128 + fine * 50 + streak * 30;
     bimg.data[i * 4] = bimg.data[i * 4 + 1] = bimg.data[i * 4 + 2] = bv; bimg.data[i * 4 + 3] = 255;
   }
@@ -430,32 +527,92 @@ function swirlBump(size, seed, strokes, width) {
   return t;
 }
 
-// Peanut-butter colour: warm tan with lighter and darker smears where the knife dragged it.
-function butterColor(size = 512) {
-  const [c, ctx] = canvas(size);
+// Peanut butter: a thick, matte, slightly oily paste. Colour and bump are drawn together so they line up:
+// knife-dragged smears and ridges, a fine sandy grain all over, crunchy bits of peanut (paler, raised, with a
+// darker roasted edge) and tiny dark flecks of skin.
+function butterTextures(size = 1024) {
+  const px = size / 512;
   const r = rng(41);
-  ctx.fillStyle = '#a96b30'; ctx.fillRect(0, 0, size, size);
-  ctx.filter = 'blur(6px)';
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 90; i++) {
+  const n = makeNoise(43);
+  const [c, ctx] = canvas(size);
+  const [b, bctx] = canvas(size);
+
+  // Base colour with soft knife smears; bump gets the matching ridges.
+  ctx.fillStyle = '#a5672b'; ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, size, size);
+  ctx.lineCap = bctx.lineCap = 'round';
+  for (let i = 0; i < 110; i++) {
     let x = r() * size, y = r() * size, a = r() * Math.PI * 2;
     const light = r() > 0.5;
-    ctx.strokeStyle = light ? `rgba(214,160,96,${0.25 + r() * 0.3})` : `rgba(130,76,30,${0.2 + r() * 0.25})`;
-    ctx.lineWidth = 6 + r() * 22;
-    ctx.beginPath(); ctx.moveTo(x, y);
+    const w = (5 + r() * 20) * px;
+    const pts = [[x, y]];
     for (let k = 0; k < 8; k++) {
       a += (r() - 0.5) * 0.8;
-      const len = size * (0.03 + r() * 0.04);
+      const len = size * (0.025 + r() * 0.04);
       x += Math.cos(a) * len; y += Math.sin(a) * len;
-      ctx.lineTo(x, y);
+      pts.push([x, y]);
     }
-    ctx.stroke();
+    const path = (g) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(([px2, py2]) => g.lineTo(px2, py2)); };
+    ctx.filter = `blur(${Math.round(5 * px)}px)`;
+    ctx.strokeStyle = light ? `rgba(212,158,94,${0.2 + r() * 0.3})` : `rgba(122,72,28,${0.18 + r() * 0.25})`;
+    ctx.lineWidth = w; path(ctx); ctx.stroke();
+    // A ridge: bright crest with a darker trough beside it, like paste pushed by a knife.
+    bctx.filter = `blur(${Math.round(5 * px)}px)`;
+    bctx.strokeStyle = `rgba(70,70,70,${0.2 + r() * 0.15})`; bctx.lineWidth = w; path(bctx); bctx.stroke();
+    bctx.save(); bctx.translate(-w * 0.18, -w * 0.18);
+    bctx.strokeStyle = `rgba(200,200,200,${0.2 + r() * 0.2})`; bctx.lineWidth = w * 0.55; path(bctx); bctx.stroke();
+    bctx.restore();
   }
-  ctx.filter = 'none';
-  const t = fitUV(new THREE.CanvasTexture(c));
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  ctx.filter = bctx.filter = 'none';
+
+  // Fine grain: per-pixel speckle in both maps, plus a slow mottle in the colour.
+  const img = ctx.getImageData(0, 0, size, size);
+  const bimg = bctx.getImageData(0, 0, size, size);
+  for (let i = 0; i < size * size; i++) {
+    const x = i % size, y = (i / size) | 0;
+    const g = (r() - 0.5) * 2;
+    const mott = n(x / (60 * px), y / (60 * px)) * 0.05;
+    const k = 1 + g * 0.045 + mott;
+    img.data[i * 4] *= k; img.data[i * 4 + 1] *= k; img.data[i * 4 + 2] *= k;
+    bimg.data[i * 4] = bimg.data[i * 4 + 1] = bimg.data[i * 4 + 2] = Math.max(0, Math.min(255, bimg.data[i * 4] + g * 26));
+  }
+  ctx.putImageData(img, 0, 0);
+  bctx.putImageData(bimg, 0, 0);
+
+  // Crunchy peanut bits: small irregular chips, paler and raised, with a roasted edge.
+  const chip = (g, x, y, rad, rot) => {
+    g.save(); g.translate(x, y); g.rotate(rot); g.beginPath();
+    const sides = 6 + ((r() * 3) | 0);
+    for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * Math.PI * 2, rr = rad * (0.6 + r() * 0.5);
+      k ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.75) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.75);
+    }
+    g.closePath(); g.restore();
+  };
+  for (let i = 0; i < 150; i++) {
+    const x = r() * size, y = r() * size, rad = (3 + r() * 6) * px, rot = r() * Math.PI;
+    const tone = r();
+    ctx.filter = `blur(${Math.max(1, Math.round(px))}px)`;
+    chip(ctx, x, y, rad * 1.3, rot); ctx.fillStyle = 'rgba(110,60,22,0.45)'; ctx.fill();
+    chip(ctx, x, y, rad, rot); ctx.fillStyle = tone > 0.6 ? '#c98f4f' : tone > 0.25 ? '#ba7f40' : '#d29d5e'; ctx.fill();
+    bctx.filter = `blur(${Math.max(1, Math.round(1.5 * px))}px)`;
+    chip(bctx, x, y, rad, rot); bctx.fillStyle = `rgb(${175 + ((r() * 40) | 0)},${175},${175})`; bctx.fill();
+  }
+  ctx.filter = bctx.filter = 'none';
+  // Flecks of roasted skin.
+  for (let i = 0; i < 700; i++) {
+    const x = r() * size, y = r() * size;
+    ctx.fillStyle = `rgba(92,50,18,${0.25 + r() * 0.35})`;
+    ctx.beginPath(); ctx.ellipse(x, y, (0.5 + r()) * px, (0.3 + r() * 0.6) * px, r() * Math.PI, 0, Math.PI * 2); ctx.fill();
+  }
+
+  const colorMap = fitUV(new THREE.CanvasTexture(c));
+  colorMap.wrapS = colorMap.wrapT = THREE.RepeatWrapping;
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.anisotropy = 8;
+  const bumpMap = fitUV(new THREE.CanvasTexture(b));
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  return { colorMap, bumpMap };
 }
 
 /* ---------- Fillings ---------- */
@@ -463,13 +620,25 @@ function butterColor(size = 512) {
 // Peanut butter: smooth and creamy, bulging just past the crust with a soft wavy edge.
 function butterGeometry(lite) {
   const n = makeNoise(31);
+  const r = rng(33);
+  const bits = Array.from({ length: 90 }, () => ({
+    x: CENTER.x + (r() - 0.5) * 2.1, y: CENTER.y + (r() - 0.5) * 2.1, rad: 0.025 + r() * 0.04, h: 0.006 + r() * 0.012,
+  }));
   const outline = irregular(BREAD_PTS, 32, 0.035, 0.03).map((p) => new THREE.Vector2(p.x * 1.06, p.y * 1.06 + 0.004));
   return blobGeometry(outline, {
     top: 0.065,
     bottom: 0.055,
-    rings: lite ? 28 : 40,
+    rings: lite ? 34 : 52,
     sharp: 5,
-    height: (x, y) => fbm(n, x * 3.2, y * 3.2, 4) * 0.032,
+    // Thick paste: soft heaps from the knife plus small crunchy lumps poking through.
+    height: (x, y) => {
+      let h = fbm(n, x * 3.2, y * 3.2, 4) * 0.034 + Math.abs(n(x * 7 + 3, y * 7)) * 0.012;
+      for (const c of bits) {
+        const d2 = (x - c.x) ** 2 + (y - c.y) ** 2;
+        if (d2 < c.rad * c.rad * 9) h += c.h * Math.exp(-d2 / (c.rad * c.rad));
+      }
+      return h;
+    },
     sag: (p) => {
       // A couple of spots where it has squeezed out and slumped over the crust.
       const front = smoothstep(-0.6, -1.0, p.y);
@@ -508,7 +677,8 @@ function jellyGeometry(lite) {
       const side = smoothstep(0.75, 1.04, Math.abs(p.x)) * smoothstep(0.4, -0.6, p.y);
       const k = front * Math.max(0, Math.sin(p.x * 4.3 + 1.7)) ** 2
         + side * 0.5 * (0.5 + 0.5 * Math.sin(p.y * 2.2 + 0.4));
-      return [0.1 * k, 0.05 * k];
+      // Negative: the jelly mesh hangs upside down under the top slice, so this ooze falls over the crust.
+      return [-0.1 * k, 0.05 * k];
     },
   });
 }
@@ -532,21 +702,23 @@ export function buildSandwich({ lite = false } = {}) {
   const topGeo = breadGeometry(17, lite);
 
   const butterGeo = butterGeometry(lite);
+  // Matte paste with only a faint oily sheen.
+  const butterTex = butterTextures(lite ? 512 : 1024);
   const butterMat = new THREE.MeshPhysicalMaterial({
     color: '#ffffff',
-    map: butterColor(512),
-    roughness: 0.38,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.3,
-    bumpMap: swirlBump(512, 3, 90, 12),
-    bumpScale: 3.5,
+    map: butterTex.colorMap,
+    roughness: 0.68,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.55,
+    bumpMap: butterTex.bumpMap,
+    bumpScale: 4,
   });
 
   const jellyGeo = jellyGeometry(lite);
   const jellyMat = new THREE.MeshPhysicalMaterial({
     color: '#7a0814',
     roughness: 0.08,
-    clearcoat: 1,
+    clearcoat: 0.55, // less than full: the room reflection turned the underside grey when the sandwich opens
     clearcoatRoughness: 0.04,
     transmission: lite ? 0 : 0.15,
     thickness: 0.3,
@@ -557,12 +729,21 @@ export function buildSandwich({ lite = false } = {}) {
     bumpScale: 0.6,
   });
 
+  // Where the spreads sit on their slices (see Stage.jsx).
+  const butterY = BREAD_T / 2 + DIM.butter / 2 - 0.02;
+  const jellyY = -(BREAD_T / 2 + DIM.jelly / 2 - 0.03);
+  // Loose, each spread becomes a flattened, lumpy dollop of liquid (not a ball). Peanut butter is thick: smaller,
+  // slower and stiffer. Jelly is glossy, bouncier and lobier.
+  const butterBall = ballify(butterMat, 'butter', { radius: 0.42, lift: 0.85, jiggle: 0.035, speed: 0.6, flat: '#b5773a', shape: [1.3, 0.62, 1.15], lobe: 0.14 });
+  const jellyBall = ballify(jellyMat, 'jelly', { radius: 0.46, lift: 0.9, jiggle: 0.06, speed: 1, shape: [1.25, 0.58, 1.2], lobe: 0.18 });
+
   return {
     bread: { bottom: bottomGeo, top: topGeo, materials: [crumbMat, crustMat] },
-    butter: { geo: butterGeo, material: butterMat },
-    jelly: { geo: jellyGeo, material: jellyMat },
+    butter: { geo: butterGeo, material: butterMat, y: butterY, depth: butterBall.depth, ball: butterBall.uniforms },
+    jelly: { geo: jellyGeo, material: jellyMat, y: jellyY, depth: jellyBall.depth, ball: jellyBall.uniforms },
     dispose() {
       [bottomGeo, topGeo, butterGeo, jellyGeo].forEach((g) => g.dispose());
+      [butterBall.depth, jellyBall.depth].forEach((m) => m.dispose());
       [crumbMat, crustMat, butterMat, jellyMat].forEach((m) => {
         ['map', 'bumpMap'].forEach((k) => m[k]?.dispose());
         m.dispose();
@@ -575,9 +756,9 @@ export function buildSandwich({ lite = false } = {}) {
 export function blobShadowTexture() {
   const [c, ctx] = canvas(256);
   const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 124);
-  g.addColorStop(0, 'rgba(11,37,69,0.55)');
-  g.addColorStop(0.6, 'rgba(11,37,69,0.18)');
-  g.addColorStop(1, 'rgba(11,37,69,0)');
+  g.addColorStop(0, 'rgba(88,29,10,0.5)');
+  g.addColorStop(0.6, 'rgba(88,29,10,0.16)');
+  g.addColorStop(1, 'rgba(88,29,10,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
   return new THREE.CanvasTexture(c);

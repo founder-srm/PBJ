@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 // Razorpay → us, for `payment.captured`. Public URL: the signature is the authentication.
 // Teams pay on a Razorpay Payment Page that has a required "Team code" field; that value arrives in payment.notes.
-// A matching, correct-amount payment for a shortlisted team marks it paid and grants Peanuts (confirm_team_payment).
+// A matching, correct-amount payment for a shortlisted team marks it paid and grants jellos (confirm_team_payment).
 // Anything else is stored as 'unmatched' for an organiser to sort out in /admin/payments.
 
 function validSignature(body, signature) {

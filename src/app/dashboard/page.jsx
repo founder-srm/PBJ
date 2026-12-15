@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Badge, JellyDrip, PeanutAmount } from '../../design-system/components.jsx';
+import { Badge, JellyDrip, JelloAmount } from '../../design-system/components.jsx';
 import SignOutButton from '../../components/SignOutButton.jsx';
 import { SiteFooter, SiteHeader } from '../../site.jsx';
 import { sql } from '../../lib/db.js';
@@ -100,8 +100,8 @@ export default async function DashboardPage({ searchParams }) {
                   <p className="eyebrow">Dashboard</p>
                   <h1 className="display-l">{team.name}</h1>
                   <div className="dash-wallet-line">
-                    <PeanutAmount value={available} size="md" unit />
-                    {locked > 0 ? <span className="dash-locked">+ <PeanutAmount value={locked} size="sm" /> locked until investing closes</span> : null}
+                    <JelloAmount value={available} size="md" unit />
+                    {locked > 0 ? <span className="dash-locked">+ <JelloAmount value={locked} size="sm" /> locked until investing closes</span> : null}
                   </div>
                   <p className="plain-lead">Welcome, {firstName}. This is your team’s home for PBJ.</p>
                   <div className="meta">

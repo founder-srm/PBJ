@@ -1,6 +1,6 @@
 // The Surveys view (server): surveys this team can answer (and get paid for), then the team's own surveys
 // with every answer in a table.
-import { Badge, PeanutAmount } from '../../design-system/components.jsx';
+import { Badge, JelloAmount } from '../../design-system/components.jsx';
 import { formatDateTime } from '../../lib/event.js';
 import SurveyAnswer from './SurveyAnswer.jsx';
 
@@ -18,7 +18,7 @@ export default function SurveysView({ surveys, playing }) {
             <li key={s.id} className="sv-card">
               <div className="shop-top">
                 <h3 className="shop-name">{s.buyer}</h3>
-                <span className="sv-pay">Earn <PeanutAmount value={s.pay} size="sm" /></span>
+                <span className="sv-pay">Earn <JelloAmount value={s.pay} size="sm" /></span>
               </div>
               <p className="shop-meta"><span>{s.answers} of {s.max} answers</span>{s.closesAt ? <span>Closes {formatDateTime(s.closesAt)}</span> : null}</p>
               {playing ? <SurveyAnswer survey={s} /> : null}
