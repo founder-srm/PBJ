@@ -80,8 +80,8 @@ export default function ExchangePanel({ initial }) {
     const was = history?.ago?.[t.id] ?? state.startPrice;
     return was ? ((t.price - was) / was) * 100 : 0;
   };
-  const detail = (t) => (
-    <TeamDetail key={t.id} team={t} state={state} onDone={async () => { await refresh(true); router.refresh(); }} />
+  const detail = (t, inSide = false) => (
+    <TeamDetail key={t.id} team={t} state={state} inSide={inSide} onDone={async () => { await refresh(true); router.refresh(); }} />
   );
 
   return (
@@ -173,7 +173,7 @@ export default function ExchangePanel({ initial }) {
 
         {wide ? (
           <aside className="ex-side" aria-label="Selected team">
-            {selectedTeam ? detail(selectedTeam) : <p className="ex-empty">Pick a team to see its chart.</p>}
+            {selectedTeam ? detail(selectedTeam, true) : <p className="ex-empty">Pick a team to see its chart.</p>}
           </aside>
         ) : null}
       </div>
@@ -255,9 +255,33 @@ function OwnChart({ teamId, price }) {
   return <div className="ex-ownchart"><p className="ex-note">Your share price</p><PriceChart data={data} height={180} /></div>;
 }
 
-// The selected team: price chart, key numbers and the order ticket.
-function TeamDetail({ team: t, state, onDone }) {
+// Chart height that leaves room for the order ticket. In the side panel (which is sticky and must fit the screen)
+// it shrinks on short screens: 768px tall → ~170px, 900px and up → 260px. Under a tapped row on a phone: 170px.
+const SIDE_CHROME = 128 + 470; // sticky offset + everything in the panel except the chart
+function useChartHeight(inSide) {
+  const [h, setH] = useState(170);
+  useEffect(() => {
+    if (!inSide) return;
+    const set = () => setH(Math.max(120, Math.min(260, window.innerHeight - SIDE_CHROME)));
+    set();
+    window.addEventListener('resize', set);
+    return () => window.removeEventListener('resize', set);
+  }, [inSide]);
+  return h;
+}
+
+// The selected team: price chart, the order ticket right under it, then key numbers.
+function TeamDetail({ team: t, state, inSide, onDone }) {
   const data = useChart(t.id, state.room?.state !== 'settled');
+  const chartHeight = useChartHeight(inSide);
+  const box = useRef(null);
+  // On a phone, bring the tapped team to the top so its ticket is close (instant if motion is reduced).
+  useEffect(() => {
+    if (inSide) return;
+    const row = box.current?.closest('.ex-row');
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+  }, [inSide]);
   const [side, setSide] = useState('invest');
   const [amount, setAmount] = useState('');
   const [msg, setMsg] = useState(null);
@@ -286,7 +310,7 @@ function TeamDetail({ team: t, state, onDone }) {
   const quick = mode === 'invest' ? [1000, 5000].filter((q) => q < max) : [Math.floor(t.cost / 2)].filter((q) => q > 0 && q < max);
 
   return (
-    <div className="ex-detail">
+    <div className="ex-detail" ref={box}>
       <div className="ex-detail-head">
         <h3 className="ex-detail-name">{t.name}</h3>
         <p className="ex-detail-price">
@@ -295,14 +319,7 @@ function TeamDetail({ team: t, state, onDone }) {
         </p>
       </div>
 
-      <PriceChart data={data} />
-
-      <dl className="ex-stats">
-        <div><dt>Invested in them</dt><dd>{fmt(t.raised)}</dd></div>
-        <div><dt>Investors</dt><dd>{t.investors}</dd></div>
-        <div><dt>Your stake</dt><dd>{t.cost > 0 ? fmt(t.cost) : '—'}</dd></div>
-        <div><dt>Your shares</dt><dd>{t.shares > 0 ? fmtShares(t.shares) : '—'}</dd></div>
-      </dl>
+      <PriceChart data={data} height={chartHeight} />
 
       {t.blocked ? <p className="ex-note">{t.name} has invested in your team, so you can’t invest in them.</p> : null}
       {!canTrade ? <p className="ex-note">{room ? `Investing is ${room.stateLabel.toLowerCase()}.` : 'You need a room to invest.'}</p> : null}
@@ -315,9 +332,12 @@ function TeamDetail({ team: t, state, onDone }) {
               <button type="button" aria-pressed={mode === 'pull_out'} onClick={() => { setSide('pull_out'); setMsg(null); }}>Pull out</button>
             </div>
           ) : null}
-          <label className="ex-label" htmlFor={`amt-${t.id}`}>Jellos</label>
-          <Input id={`amt-${t.id}`} type="number" inputMode="numeric" min="1" step="1" placeholder="5000"
-            value={amount} onChange={(e) => setAmount(e.target.value)} aria-describedby={`hint-${t.id}`} />
+          <div className="ex-ticket-row">
+            <Input id={`amt-${t.id}`} type="number" inputMode="numeric" min="1" step="1" placeholder="Jellos"
+              aria-label={mode === 'invest' ? `Jellos to invest in ${t.name}` : `Jellos to pull out of ${t.name}`}
+              value={amount} onChange={(e) => setAmount(e.target.value)} aria-describedby={`hint-${t.id}`} />
+            <Button type="submit" disabled={busy || max <= 0}>{busy ? 'Working…' : `${mode === 'invest' ? 'Invest' : 'Pull out'}${amount && n > 0 ? ` ${fmt(n)}` : ''}`}</Button>
+          </div>
           <div className="ex-quick">
             {quick.map((q) => <button key={q} type="button" onClick={() => setAmount(String(q))}>{fmt(q)}</button>)}
             {max > 0 ? <button type="button" onClick={() => setAmount(String(max))}>Max {fmt(max)}</button> : null}
@@ -327,10 +347,16 @@ function TeamDetail({ team: t, state, onDone }) {
               ? <>Up to <b>{fmt(max)}</b> here (at most {fmt(limits.perTeam)} in one team).{amount && n > 0 ? <> At {fmtPrice(t.price)} that buys about {fmtShares(n / t.price)} shares.</> : null}</>
               : <>You get back what you paid, up to <b>{fmt(t.cost)}</b>.</>}
           </p>
-          <Button type="submit" disabled={busy || max <= 0}>{busy ? 'Working…' : `${mode === 'invest' ? 'Invest' : 'Pull out'}${amount && n > 0 ? ` ${fmt(n)}` : ''}`}</Button>
           {msg ? <p className={msg.kind === 'error' ? 'ex-msg is-error' : 'ex-msg'} role={msg.kind === 'error' ? 'alert' : 'status'}>{msg.text}</p> : null}
         </form>
       ) : null}
+
+      <dl className="ex-stats">
+        <div><dt>Invested in them</dt><dd>{fmt(t.raised)}</dd></div>
+        <div><dt>Investors</dt><dd>{t.investors}</dd></div>
+        <div><dt>Your stake</dt><dd>{t.cost > 0 ? fmt(t.cost) : '—'}</dd></div>
+        <div><dt>Your shares</dt><dd>{t.shares > 0 ? fmtShares(t.shares) : '—'}</dd></div>
+      </dl>
     </div>
   );
 }
