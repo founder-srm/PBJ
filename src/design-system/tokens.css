@@ -16,6 +16,8 @@
   --butter-text: #60430f;
   --gain: #1f5f99;
   --gain-soft: #e6eff7;
+  --rise: #14552d;
+  --rise-soft: #e2f3e7;
   --inverse: #782f17;
   --on-inverse: #ffffff;
   --on-inverse-accent: #ffb45e;
@@ -90,6 +92,8 @@
     --butter-text: #ffb45e;
     --gain: #9cc7ee;
     --gain-soft: #1a2633;
+    --rise: #7fd49b;
+    --rise-soft: #173022;
     --inverse: #f4b59a;
     --on-inverse: #390d03;
     --on-inverse-accent: #581d0a;
@@ -164,6 +168,8 @@
   --butter-text: #ffb45e;
   --gain: #9cc7ee;
   --gain-soft: #1a2633;
+  --rise: #7fd49b;
+  --rise-soft: #173022;
   --inverse: #f4b59a;
   --on-inverse: #390d03;
   --on-inverse-accent: #581d0a;

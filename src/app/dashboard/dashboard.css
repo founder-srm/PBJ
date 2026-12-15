@@ -166,16 +166,16 @@
 .ex-price { grid-area: price; text-align: right; font-family: var(--font-display); font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; border-radius: 6px; padding: 2px 4px; }
 .ex-price.flash-up { animation: ex-flash-up 900ms ease-out; }
 .ex-price.flash-down { animation: ex-flash-down 900ms ease-out; }
-@keyframes ex-flash-up { from { background: var(--gain-soft); color: var(--gain); } to { background: transparent; } }
+@keyframes ex-flash-up { from { background: var(--rise-soft); color: var(--rise); } to { background: transparent; } }
 @keyframes ex-flash-down { from { background: var(--jelly-soft); color: var(--jelly-text); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .ex-price.flash-up, .ex-price.flash-down { animation: none; } }
 .ex-chg { grid-area: chg; justify-self: end; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 4px 8px; border-radius: var(--radius-pill); white-space: nowrap; }
-.ex-chg.is-up { background: var(--gain-soft); color: var(--gain); }
+.ex-chg.is-up { background: var(--rise-soft); color: var(--rise); }
 .ex-chg.is-down { background: var(--jelly-soft); color: var(--jelly-text); }
 .ex-chg.is-flat { background: var(--surface); color: var(--ink-muted); }
 .spark { display: block; overflow: visible; }
 .spark path { fill: none; vector-effect: non-scaling-stroke; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.spark.is-up path { stroke: var(--gain); } .spark.is-down path { stroke: var(--jelly); } .spark.is-flat path { stroke: var(--line-strong); }
+.spark.is-up path { stroke: var(--rise); } .spark.is-down path { stroke: var(--jelly); } .spark.is-flat path { stroke: var(--line-strong); }
 .ex-inline { padding: 0 var(--space-4) var(--space-4); }
 
 .ex-detail { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
@@ -183,7 +183,7 @@
 .ex-detail-name { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
 .ex-detail-price { margin: 0; display: flex; align-items: center; gap: var(--space-3); }
 .ex-detail-price b { font-family: var(--font-display); font-size: 32px; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1; }
-.pchart { margin: 0; display: flex; flex-direction: column; gap: 4px; color: var(--gain); }
+.pchart { margin: 0; display: flex; flex-direction: column; gap: 4px; color: var(--rise); }
 .pchart.is-down { color: var(--jelly); }
 .pchart-read { font-size: 14px; color: var(--ink-muted); min-height: 1.4em; font-variant-numeric: tabular-nums; }
 .pchart-read b { color: var(--ink); font-size: 16px; }

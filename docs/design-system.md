@@ -18,12 +18,12 @@ The PBJ Design System lives as a Claude artifact ("PBJ Design System", https://c
 | `footer` / `on-footer` | crust-800 / white | crumb-950 / crumb-50 | footer and the crust layer above it (stays dark in dark mode) |
 | `line` / `line-strong` | crumb-200 / crumb-600 | #3d3127 / crumb-500 | border |
 
-`gain` stays a muted blue so price rises never rely on red alone. The raw scales are also available as `--jelly-50` … `--crumb-950`; prefer the themed tokens. Never put white text on jello: use `--on-butter`.
+`gain` stays a muted blue for positive statuses (paid, open). Price rises on the Exchange use `rise` (green, light #14552d / dark #7fd49b, AAA on every surface), always alongside a + sign or an upward line, so up and down never rely on colour alone. The raw scales are also available as `--jelly-50` … `--crumb-950`; prefer the themed tokens. Never put white text on jello: use `--on-butter`.
 
 ## Tokens
 
 - Source: `src/design-system/tokens.json`. Generated: `tokens.css` (by `npm run tokens`, which `dev`/`build` run first). **Never edit `tokens.css`.**
-- Colours (each has light and dark values): `sky` (page background), `surface`, `cloud` (cards), `line`, `line-strong`, `ink`, `ink-muted`, `jelly` (accent, primary buttons), `on-jelly`, `jelly-text` (jelly for text), `jelly-soft`, `butter` (jello), `on-butter`, `butter-soft`, `butter-text`, `gain`, `gain-soft`, `inverse` (crust), `on-inverse`, `on-inverse-accent`, `focus`, plus the raw scales `jelly-*`, `Jello-*`, `crust-*`, `crumb-*`.
+- Colours (each has light and dark values): `sky` (page background), `surface`, `cloud` (cards), `line`, `line-strong`, `ink`, `ink-muted`, `jelly` (accent, primary buttons), `on-jelly`, `jelly-text` (jelly for text), `jelly-soft`, `butter` (jello), `on-butter`, `butter-soft`, `butter-text`, `gain`, `gain-soft`, `rise`, `rise-soft` (green: prices going up on the Exchange only, always with a + sign or an upward line), `inverse` (crust), `on-inverse`, `on-inverse-accent`, `focus`, plus the raw scales `jelly-*`, `Jello-*`, `crust-*`, `crumb-*`.
 - Also spacing (`--space-1, -2, -3, -4, -6, -8, -12, -16, -24` only: there is no `--space-5` or `--space-10`), radius (`--radius-sm/md/lg/pill`), shadow (`--shadow-cloud`), fonts (`--font-display` Archivo, `--font-sans` Instrument Sans). Archivo is set wide with `font-variation-settings: "wdth" 118` on `body` (125 on the hero title, letters and 404); use `font-variation-settings`, not `font-stretch`, because the `font` shorthand resets the latter.
 - Use as `var(--name)`. Every text pairing in the palette meets WCAG AAA; `jelly-text` is safe at any size.
 - Labels and eyebrows are sentence case (no `text-transform: uppercase`), 15px bold, `jelly-text`. Use the `.eyebrow` class.

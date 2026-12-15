@@ -24,13 +24,13 @@
 .board-ohlc div { display: flex; flex-direction: column; }
 .board-ohlc dt { font-size: clamp(12px, 0.9vw, 16px); font-weight: 700; color: var(--ink-muted); }
 .board-ohlc dd { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(20px, 1.8vw, 34px); font-variant-numeric: tabular-nums; }
-.board-ohlc .up { color: var(--gain); } .board-ohlc .down { color: var(--jelly-text); }
+.board-ohlc .up { color: var(--rise); } .board-ohlc .down { color: var(--jelly-text); }
 
 .board-svg { width: 100%; height: auto; display: block; }
 .board-svg .grid { stroke: var(--line); stroke-width: 1; }
 .board-svg .axis { fill: var(--ink-muted); font-size: 20px; font-family: var(--font-sans); }
 .board-svg .candle line { stroke-width: 2; }
-.board-svg .candle.up line { stroke: var(--gain); } .board-svg .candle.up rect { fill: var(--gain); }
+.board-svg .candle.up line { stroke: var(--rise); } .board-svg .candle.up rect { fill: var(--rise); }
 .board-svg .candle.down line { stroke: var(--jelly); } .board-svg .candle.down rect { fill: var(--jelly); }
 
 /* Bars: ranked by price, two columns on a wide screen so ~50 teams fit. */
