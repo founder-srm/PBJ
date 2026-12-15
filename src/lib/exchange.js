@@ -125,8 +125,9 @@ export async function getExchange(teamId, { history = false } = {}) {
   };
 }
 
-// Price history for every team in a room, for sparklines: each team's price at the end of SPARK_POINTS equal
-// time slices from the market opening to now (or to settlement), carried forward, plus its price 10 minutes ago.
+// Price history for every team in a room, for sparklines: the opening price, then each team's price at the end of
+// SPARK_POINTS equal time slices from the market opening to now (or to settlement), carried forward, plus its price
+// 10 minutes ago.
 // Bucketed in SQL so the payload stays small however many trades there are.
 const SPARK_POINTS = 30;
 export async function getMarketHistory(roomId, { openedAt, settledAt, startPrice }) {
@@ -150,7 +151,9 @@ export async function getMarketHistory(roomId, { openedAt, settledAt, startPrice
   const series = {};
   for (const [id, slots] of Object.entries(byTeam)) {
     let last = startPrice;
-    series[id] = Array.from({ length: SPARK_POINTS }, (_, k) => (last = slots[k + 1] ?? last));
+    // Start at the opening price, like the big chart, so a jump in the first slice still shows and the line's
+    // colour (last vs first point) means the same as the chart's: up or down since investing opened.
+    series[id] = [startPrice, ...Array.from({ length: SPARK_POINTS }, (_, k) => (last = slots[k + 1] ?? last))];
   }
   return { points: SPARK_POINTS, series, ago: Object.fromEntries(ago.map((r) => [r.id, Number(r.p)])) };
 }
