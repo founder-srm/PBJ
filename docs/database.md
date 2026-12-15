@@ -37,7 +37,7 @@ Never edit an applied migration. Never run destructive statements on `main` with
 | `teams` | Registered teams | `name` unique case/space-insensitively; `slug` unique (for team links); `size` 2–4; `stage` enum `team_stage` (see `docs/registration-and-dashboard.md`); `team_code` unique (`PBJ-XXXXX`, default `gen_team_code()`, typed on the Razorpay page); `pitch_video_url` (Google Drive) + `pitch_submitted_at` set together; `fee_paid_at` required for `paid`/`finalist`/`winner`; `product_url` + `submitted_at` set together; `created_by` = leader |
 | `team_members` | One row per member | `position` 1 = leader; `ra_number` `^RA\d{13}$` unique; `college_email` `@srmist.edu.in` unique; `phone` `^[6-9]\d{9}$`; `faculty_email` `@srmist.edu.in`; `user_id` (leader only) unique |
 | `ledger_transactions` | One row per money movement | `kind` enum; `idempotency_key` unique; append-only |
-| `ledger_postings` | Lines of a transaction | `team_id` NULL = **house account** (issuer of Peanuts); `amount` ≠ 0; append-only |
+| `ledger_postings` | Lines of a transaction | `team_id` NULL = **house account** (issuer of jellos); `amount` ≠ 0; append-only |
 | `event_schedule` | Dated steps: `registration`, `pitch_video`, `results`, `payment`, `event` (judging dates live in `judging_rounds`) | Edited in `/admin/schedule`; read via `getSchedule()` (`src/lib/event.js`) |
 | `event_settings` | One row: `fee_paise`, `fee_grant`, `invest_budget_min/max`, `razorpay_page_url` | Read via `getSettings()` |
 | `pitches` | A team pitching in a venue | One open pitch (`ended_at` null) per room and per team |
@@ -45,7 +45,7 @@ Never edit an applied migration. Never run destructive statements on `main` with
 | `investment_windows` | Timed investing rounds (unused since 0003; investing is per pitch) | `closes_at > opens_at` |
 | `investments` | Team → team investment | Linked 1:1 to a ledger transaction; no self-investment; `pitch_id`; `share_price` is 1 until a pricing model exists; `shares` generated = amount / share_price |
 | `share_prices` | Price per team per window | PK (team, window) |
-| `shop_items` | Things to buy with Peanuts | `stock` NULL = unlimited; `per_team_limit` optional |
+| `shop_items` | Things to buy with jellos | `stock` NULL = unlimited; `per_team_limit` optional |
 | `purchases` | A team's purchase | Linked 1:1 to a ledger transaction; `fulfilled_at` set iff status = fulfilled |
 | `judging_rounds` | Judging sessions (e.g. Day 2, Day 3 finals) | `name` unique; `scope` `all` or `finalists`; `starts_at` < `ends_at`; deletable only while it has no evaluations |
 | `evaluations` | One judge's evaluation of one team in one round | Unique (round, team, judge); `score` = that judge's total 0–100 (written by `save_evaluation()`); `notes`; `room_id` at scoring time. `criteria` jsonb is unused since 0004 |
@@ -59,17 +59,17 @@ Never edit an applied migration. Never run destructive statements on `main` with
 
 | View | Columns | Use it for |
 | --- | --- | --- |
-| `team_balances` | `team_id, balance` | A team's Peanuts (sum of its postings) |
+| `team_balances` | `team_id, balance` | A team's jellos (sum of its postings) |
 | `verified_users` | `team_id, user_id, created_at` | Referral sign-ups that count: `@srmist.edu.in` and not a PBJ participant |
 | `evaluation_totals` | `evaluation_id, round_id, team_id, judge_id, room_id, updated_at, total, complete` | Each judge's total, recomputed from scores × current weights; `complete` = every active criterion scored |
 | `team_judging` | `round_id, team_id, judges, avg_score, complete` | A team's score in a round = average of that round's judges' totals |
 | `criterion_averages` | `round_id, team_id, criterion_id, avg_score, judges` | Per-criterion averages for results tables |
 | `leaderboard` | `team_id, name, slug, stage, room_id, balance, raised, investors, share_price, avg_score, judges, verified_users, returning_users` | Projector board and dashboard rankings (paid/finalist/winner teams only) |
 
-## The Peanuts ledger: rules enforced by the database
+## The jellos ledger: rules enforced by the database
 
 1. **Balanced:** every transaction's postings sum to zero (deferred constraint trigger `ledger_postings_check`, checked at commit).
-2. **No overdraft:** a team's balance can never go below zero (same trigger). The house account (NULL team) may go negative; it issues Peanuts.
+2. **No overdraft:** a team's balance can never go below zero (same trigger). The house account (NULL team) may go negative; it issues jellos.
 3. **No races:** inserting a negative posting for a team locks that team row first (`ledger_postings_lock_team`), so concurrent spends queue.
 4. **Append-only:** UPDATE/DELETE/TRUNCATE on `ledger_transactions` and `ledger_postings` raise an error. Fix mistakes with a reversing transaction (kind `refund` or `adjustment`).
 5. **Idempotent:** pass a stable `idempotency_key` (e.g. `purchase:<request id>`) so a retried request can't charge twice.
@@ -120,7 +120,7 @@ Ledger rows are permanent, so test these on a Neon branch, not `main`.
 - Import `sql` from `src/lib/db.js` (server-only). It's the Neon HTTP driver: `` await sql`select … where id = ${id}` `` returns an array of rows. Values are always parameterised; never build SQL strings.
 - Multi-statement atomic writes: `sql.transaction([sql`…`, sql`…`])` (non-interactive; generate ids in JS with `crypto.randomUUID()` so later statements can reference them).
 - Arrays: `where ra_number = any(${array})` works.
-- `bigint` and `numeric` come back as strings; wrap with `Number()` for display (Peanut amounts fit safely).
+- `bigint` and `numeric` come back as strings; wrap with `Number()` for display (jello amounts fit safely).
 
 ## Ad-hoc inspection
 

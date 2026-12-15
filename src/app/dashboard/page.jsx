@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Badge, JellyDrip, PeanutAmount } from '../../design-system/components.jsx';
+import { Badge, JellyDrip, JelloAmount } from '../../design-system/components.jsx';
 import SignOutButton from '../../components/SignOutButton.jsx';
 import { SiteFooter, SiteHeader } from '../../site.jsx';
 import { sql } from '../../lib/db.js';
@@ -85,7 +85,7 @@ export default async function DashboardPage({ searchParams }) {
                   <p className="eyebrow">Dashboard</p>
                   <h1 className="display-l">{team.name}</h1>
                   <div className="dash-wallet-line">
-                    <PeanutAmount value={Number(team.balance)} size="md" unit />
+                    <JelloAmount value={Number(team.balance)} size="md" unit />
                   </div>
                   <p className="plain-lead">Welcome, {firstName}. This is your team’s home for PBJ.</p>
                   <div className="meta">
@@ -119,7 +119,7 @@ export default async function DashboardPage({ searchParams }) {
               <section className="dash-view" aria-labelledby="dash-view-title">
                 <div className="band-head">
                   <h1 id="dash-view-title" className="dash-view-title">Shop <Badge tone="cloud">{opensOn}</Badge></h1>
-                  <p className="plain-lead">Spend Peanuts on mentor slots, design help, user testing and FC promotion.</p>
+                  <p className="plain-lead">Spend jellos on mentor slots, design help, user testing and FC promotion.</p>
                 </div>
               </section>
             ) : null}

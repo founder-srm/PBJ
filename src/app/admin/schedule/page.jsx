@@ -68,7 +68,7 @@ export default async function AdminSchedule({ searchParams }) {
         <h2>Settings</h2>
         <div className="admin-fields">
           <label className="admin-field">Entry fee (₹)<input type="number" name="feeRupees" min="1" step="1" defaultValue={s.feeRupees} required /></label>
-          <label className="admin-field">Peanuts granted on payment<input type="number" name="feeGrant" min="1" step="1" defaultValue={s.feeGrant} required /></label>
+          <label className="admin-field">Jellos granted on payment<input type="number" name="feeGrant" min="1" step="1" defaultValue={s.feeGrant} required /></label>
           <label className="admin-field">Investing target (minimum)<input type="number" name="budgetMin" min="0" step="1" defaultValue={s.budgetMin} required /></label>
           <label className="admin-field">Investing budget (maximum)<input type="number" name="budgetMax" min="1" step="1" defaultValue={s.budgetMax} required /></label>
           <label className="admin-field admin-field-wide">Razorpay Payment Page URL<input type="url" name="razorpayPageUrl" placeholder="https://rzp.io/…" defaultValue={s.razorpayPageUrl ?? ''} /></label>

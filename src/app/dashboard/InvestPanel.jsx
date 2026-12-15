@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Field, Input, PeanutAmount } from '../../design-system/components.jsx';
+import { Button, Field, Input, JelloAmount } from '../../design-system/components.jsx';
 import { investInPitch } from './actions.js';
 
 const POLL_MS = 5000;
@@ -37,13 +37,13 @@ export default function InvestPanel({ initial }) {
     e.preventDefault();
     setDone('');
     const n = Number(amount);
-    if (!Number.isInteger(n) || n <= 0) return setError('Enter a whole number of Peanuts above zero.');
+    if (!Number.isInteger(n) || n <= 0) return setError('Enter a whole number of jellos above zero.');
     if (n > state.budget.remaining) return setError('That’s more than you can invest right now.');
     setError('');
     start(async () => {
       const res = await investInPitch({ pitchId, amount: n, key: crypto.randomUUID() });
       if (res?.error) return setError(res.error);
-      setDone(`Invested ${n.toLocaleString('en-US')} Peanuts in ${state.pitch.teamName}.`);
+      setDone(`Invested ${n.toLocaleString('en-US')} jellos in ${state.pitch.teamName}.`);
       setAmount('');
       try {
         const r = await fetch('/api/pitch', { cache: 'no-store' });
@@ -60,18 +60,18 @@ export default function InvestPanel({ initial }) {
       <div className="dash-invest-now">
         <p className="dash-next-eyebrow">Pitching now</p>
         <p className="dash-invest-team">{pitch ? pitch.teamName : 'No one yet'}</p>
-        {pitch && pitch.ours > 0 ? <p className="note">You’ve invested <PeanutAmount value={pitch.ours} size="sm" /> in them.</p> : null}
+        {pitch && pitch.ours > 0 ? <p className="note">You’ve invested <JelloAmount value={pitch.ours} size="sm" /> in them.</p> : null}
       </div>
 
       <dl className="dash-budget">
-        <div><dt>Invested</dt><dd><PeanutAmount value={budget.used} size="sm" /></dd></div>
-        <div><dt>Can still invest</dt><dd><PeanutAmount value={budget.remaining} size="sm" /></dd></div>
-        <div><dt>Target</dt><dd><PeanutAmount value={budget.min} size="sm" /> to <PeanutAmount value={budget.max} size="sm" /></dd></div>
+        <div><dt>Invested</dt><dd><JelloAmount value={budget.used} size="sm" /></dd></div>
+        <div><dt>Can still invest</dt><dd><JelloAmount value={budget.remaining} size="sm" /></dd></div>
+        <div><dt>Target</dt><dd><JelloAmount value={budget.min} size="sm" /> to <JelloAmount value={budget.max} size="sm" /></dd></div>
       </dl>
 
       {state.canInvest ? (
         <form className="dash-form" onSubmit={submit} noValidate>
-          <Field label={`Invest in ${pitch.teamName}`} hint={`Up to ${budget.remaining.toLocaleString('en-US')} Peanuts.`} error={error}>
+          <Field label={`Invest in ${pitch.teamName}`} hint={`Up to ${budget.remaining.toLocaleString('en-US')} jellos.`} error={error}>
             <Input type="number" inputMode="numeric" min="1" step="1" max={budget.remaining} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="5000" />
           </Field>
           <div className="dash-form-row">

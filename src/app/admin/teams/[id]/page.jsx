@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PeanutAmount } from '../../../../design-system/components.jsx';
+import { JelloAmount } from '../../../../design-system/components.jsx';
 import { sql } from '../../../../lib/db.js';
 import { formatDateTime, getSettings } from '../../../../lib/event.js';
 import { assignVenue, markPaid, setReview, withdrawTeam } from '../../actions.js';
@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (d) => (d ? formatDateTime(new Date(d)) : '—');
 
-// One team, everything an organiser needs: contacts, members, Peanuts, investments both ways, payments.
+// One team, everything an organiser needs: contacts, members, jellos, investments both ways, payments.
 export default async function AdminTeam({ params, searchParams }) {
   const { id } = await params;
   const { msg } = await searchParams;
@@ -79,9 +79,9 @@ export default async function AdminTeam({ params, searchParams }) {
       {msg ? <p className="admin-msg" role="status">{msg}</p> : null}
 
       <div className="admin-stats">
-        <div className="admin-panel"><p className="admin-sub">Peanuts now</p><PeanutAmount value={Number(team.balance)} size="md" /></div>
-        <div className="admin-panel"><p className="admin-sub">Invested in others</p><PeanutAmount value={invested} size="md" /><p className="admin-sub">of {settings.budgetMax.toLocaleString('en-US')} budget · {made.length} teams</p></div>
-        <div className="admin-panel"><p className="admin-sub">Raised from others</p><PeanutAmount value={raised} size="md" /><p className="admin-sub">from {received.length} teams</p></div>
+        <div className="admin-panel"><p className="admin-sub">Jellos now</p><JelloAmount value={Number(team.balance)} size="md" /></div>
+        <div className="admin-panel"><p className="admin-sub">Invested in others</p><JelloAmount value={invested} size="md" /><p className="admin-sub">of {settings.budgetMax.toLocaleString('en-US')} budget · {made.length} teams</p></div>
+        <div className="admin-panel"><p className="admin-sub">Raised from others</p><JelloAmount value={raised} size="md" /><p className="admin-sub">from {received.length} teams</p></div>
       </div>
 
       <div className="admin-grid admin-grid-wide">
@@ -204,17 +204,17 @@ function InvestTable({ title, rows, total, empty }) {
       {rows.length ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Team</th><th>Peanuts</th><th>Times</th><th>Last</th></tr></thead>
+            <thead><tr><th>Team</th><th>Jellos</th><th>Times</th><th>Last</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.team_id}>
                   <td><Link href={`/admin/teams/${r.team_id}`}>{r.name}</Link></td>
-                  <td><PeanutAmount value={Number(r.total)} size="sm" /></td>
+                  <td><JelloAmount value={Number(r.total)} size="sm" /></td>
                   <td>{r.times}</td>
                   <td>{formatDateTime(new Date(r.last_at))}</td>
                 </tr>
               ))}
-              <tr><td><strong>Total</strong></td><td><PeanutAmount value={total} size="sm" /></td><td colSpan={2} /></tr>
+              <tr><td><strong>Total</strong></td><td><JelloAmount value={total} size="sm" /></td><td colSpan={2} /></tr>
             </tbody>
           </table>
         </div>

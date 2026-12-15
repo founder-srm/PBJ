@@ -35,7 +35,7 @@ export async function getLiveState(teamId) {
   else if (pitch.team_id === teamId) reason = 'You’re pitching. Other teams in your venue can invest in you now.';
   else if (pitch.holds_us) reason = `${pitch.team_name} has invested in your team, so you can’t invest in them.`;
   else if (remaining <= 0) reason = 'You’ve used your whole investing budget.';
-  else if (balance <= 0) reason = 'You don’t have any Peanuts left.';
+  else if (balance <= 0) reason = 'You don’t have any jellos left.';
 
   return {
     venue: team.room,

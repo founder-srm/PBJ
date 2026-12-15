@@ -6,7 +6,7 @@ Suggested route layout so features don't collide: one folder per feature under `
 
 | Feature | Route(s) | Tables / views | Notes |
 | --- | --- | --- | --- |
-| **Fee payment → Peanuts** | done: `/api/razorpay/webhook`, `/admin/payments` | `payments`, `confirm_team_payment()` | Before launch: create the Razorpay Payment Page (required “Team code” field), the webhook and `RAZORPAY_WEBHOOK_SECRET`; make one test-mode payment to confirm the notes key. |
+| **Fee payment → jellos** | done: `/api/razorpay/webhook`, `/admin/payments` | `payments`, `confirm_team_payment()` | Before launch: create the Razorpay Payment Page (required “Team code” field), the webhook and `RAZORPAY_WEBHOOK_SECRET`; make one test-mode payment to confirm the notes key. |
 | **Rooms / venues** | done: `/admin/venues` | `rooms`, `teams.room_id`, `pitches` | |
 | **Invest** | done: dashboard live view, `/api/pitch` | `pitches`, `investments`, `invest()` | Share-price model still undecided (`share_price` = 1). Investor returns not built. |
 | **Shop** | `/shop` | `shop_items`, `purchases`, ledger `purchase` | Mentor slots, design help, user testing, FC promotion. Enforce `stock` and `per_team_limit` in the action (lock with `select … for update` on the item inside the transaction). |

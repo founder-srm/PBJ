@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # PBJ: guide for coding agents
 
-PBJ (Pitch, Build and Jump) is Founders Club's three-day startupathon at SRM. This repo is its website and, increasingly, its event platform: a 3D scroll-story landing page, team-leader login, team registration, and a team dashboard that will grow into the wallet (Peanuts), investing, shop and leaderboard.
+PBJ (Pitch, Build and Jump) is Founders Club's three-day startupathon at SRM. This repo is its website and, increasingly, its event platform: a 3D scroll-story landing page, team-leader login, team registration, and a team dashboard that will grow into the wallet (jellos), investing, shop and leaderboard.
 
 Read this file first, then only the `docs/` file for the area you're changing. Several agents may be working at the same time; the rules in **Working in parallel** are what keep you from overwriting each other.
 
@@ -91,7 +91,7 @@ _archive/                     Old Vite version (ignored; don't touch)
 | --- | --- |
 | How requests flow, rendering modes, where code runs | `docs/architecture.md` |
 | Login, sessions, who counts as verified, protecting a route | `docs/auth.md` |
-| Tables, the Peanuts ledger, migrations, querying | `docs/database.md` |
+| Tables, the jellos ledger, migrations, querying | `docs/database.md` |
 | Colours, components, CSS conventions, dark mode | `docs/design-system.md` |
 | The landing page, scroll story, 3D sandwich, event copy | `docs/landing.md` |
 | Registration form, validation rules, dashboard | `docs/registration-and-dashboard.md` |
@@ -146,7 +146,7 @@ Code in one area relies on these. Don't change their shape without updating ever
 
 - **Server vs client.** Anything that touches `sql`, `auth`, or env secrets imports `'server-only'` and must never be imported by a `'use client'` file. Client code talks to the server through server actions or `src/app/api/*`.
 - **Validate on the server.** Client checks are for UX. Every write re-validates with the shared Zod schema, and the database constraints are the final word.
-- **Money is the ledger.** Never store or update a balance. Move Peanuts only by inserting a balanced `ledger_transactions` + `ledger_postings` pair in one transaction (see `docs/database.md`). The database rejects anything else.
+- **Money is the ledger.** Never store or update a balance. Move jellos only by inserting a balanced `ledger_transactions` + `ledger_postings` pair in one transaction (see `docs/database.md`). The database rejects anything else.
 - **Pages that read the session or DB** export `dynamic = 'force-dynamic'`. The home page stays static; it learns the visitor's state in the browser.
 - **Styling.** Use tokens (`var(--jelly)`, `var(--space-6)`…) and design-system classes; no hard-coded colours except brand marks (e.g. the Google button). Every page must work at 390px wide with no horizontal scroll, and in light and dark themes.
 - **Copy.** Plain, direct sentences. Dates and the fee come from `src/content.js` (`EVENT`); don't hard-code them.

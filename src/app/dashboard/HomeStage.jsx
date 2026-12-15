@@ -75,7 +75,7 @@ export default function HomeStage({ stage, team, schedule, settings, live, video
       const pay = windowState(s.payment);
       if (pay === 'closed') return <Card title="Payment has closed" body={`The entry fee was due by ${formatDateTime(s.payment.endsAt)}. Contact the Founders Club team if you’ve already paid.`} />;
       return (
-        <Card title="You’re shortlisted. Pay the entry fee" body={`Pay ₹${settings.feeRupees} by ${formatDateTime(s.payment.endsAt)} to confirm your place. Your team gets ${settings.feeGrant.toLocaleString('en-US')} Peanuts as soon as the payment goes through.`}>
+        <Card title="You’re shortlisted. Pay the entry fee" body={`Pay ₹${settings.feeRupees} by ${formatDateTime(s.payment.endsAt)} to confirm your place. Your team gets ${settings.feeGrant.toLocaleString('en-US')} jellos as soon as the payment goes through.`}>
           <ol className="dash-next-steps">
             <li>Copy your team code. You’ll need to type it on the payment page.</li>
             <li>Pay ₹{settings.feeRupees} on the Razorpay page.</li>

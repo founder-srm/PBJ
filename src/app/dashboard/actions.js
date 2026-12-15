@@ -35,7 +35,7 @@ export async function submitPitchVideo(input) {
 
 // invest() in the database raises check_violation messages that start with one of these codes.
 const INVEST_ERRORS = {
-  bad_amount: 'Enter a whole number of Peanuts above zero.',
+  bad_amount: 'Enter a whole number of jellos above zero.',
   not_playing: 'Only teams that have paid can invest.',
   event_closed: 'Investing is open only during PBJ.',
   not_pitching: 'That pitch has ended.',
@@ -47,7 +47,7 @@ const INVEST_ERRORS = {
 
 const investSchema = z.object({
   pitchId: z.uuid(),
-  amount: z.coerce.number().int('Enter a whole number of Peanuts.').positive('Enter a whole number of Peanuts above zero.').max(10_000_000),
+  amount: z.coerce.number().int('Enter a whole number of jellos.').positive('Enter a whole number of jellos above zero.').max(10_000_000),
   key: z.uuid(), // one per click, so a retried request can't invest twice
 });
 
@@ -64,7 +64,7 @@ export async function investInPitch(input) {
     if (err?.code === '23514') {
       const code = String(err.message).split(':')[0];
       if (INVEST_ERRORS[code]) return { error: INVEST_ERRORS[code] };
-      if (/negative balance/.test(err.message)) return { error: 'You don’t have enough Peanuts for that.' };
+      if (/negative balance/.test(err.message)) return { error: 'You don’t have enough jellos for that.' };
     }
     console.error('investInPitch failed', err);
     return { error: 'Something went wrong. Try again in a moment.' };

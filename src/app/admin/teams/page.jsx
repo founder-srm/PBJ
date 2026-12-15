@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { sql } from '../../../lib/db.js';
 import { formatDateTime } from '../../../lib/event.js';
 import { STAGES } from '../../../lib/stage.js';
-import { PeanutAmount } from '../../../design-system/components.jsx';
+import { JelloAmount } from '../../../design-system/components.jsx';
 import { checkVideoLinks, markPaid, setReview, withdrawTeam } from '../actions.js';
 import { STAGE_LABEL as LABEL } from '../labels.js';
 
@@ -31,7 +31,7 @@ export default async function AdminTeams({ searchParams }) {
     <>
       <div className="admin-top">
         <h1>Teams</h1>
-        <p className="admin-sub">Review pitch videos and shortlist. Click a team for its contacts, Peanuts and investments. Teams only see the result from the results date (Schedule).</p>
+        <p className="admin-sub">Review pitch videos and shortlist. Click a team for its contacts, jellos and investments. Teams only see the result from the results date (Schedule).</p>
       </div>
       {msg ? <p className="admin-msg" role="status">{msg}</p> : null}
       <section className="admin-panel">
@@ -50,7 +50,7 @@ export default async function AdminTeams({ searchParams }) {
         </nav>
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Team</th><th>Code</th><th>Stage</th><th>Video</th><th>Venue</th><th>Peanuts</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Team</th><th>Code</th><th>Stage</th><th>Video</th><th>Venue</th><th>Jellos</th><th>Actions</th></tr></thead>
             <tbody>
               {teams.map((t) => (
                 <tr key={t.id}>
@@ -59,7 +59,7 @@ export default async function AdminTeams({ searchParams }) {
                   <td>{LABEL[t.stage]}{t.payment_ref ? <><br /><small>{t.payment_ref}</small></> : null}</td>
                   <td>{t.pitch_video_url ? <><a href={t.pitch_video_url} target="_blank" rel="noopener noreferrer">Watch</a><br /><small>{formatDateTime(new Date(t.pitch_submitted_at))}</small></> : '—'}</td>
                   <td>{t.room ?? '—'}</td>
-                  <td><PeanutAmount value={Number(t.balance)} size="sm" /></td>
+                  <td><JelloAmount value={Number(t.balance)} size="sm" /></td>
                   <td>
                     <div className="admin-actions">
                       {['in_review', 'shortlisted', 'not_shortlisted'].includes(t.stage) && t.pitch_submitted_at ? (

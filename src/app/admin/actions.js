@@ -49,7 +49,7 @@ export async function withdrawTeam(fd) {
   back(path, rows.length ? `${rows[0].name} withdrawn.` : 'Nothing changed.');
 }
 
-// Mark a shortlisted team paid by hand (e.g. paid outside Razorpay). Grants Peanuts once.
+// Mark a shortlisted team paid by hand (e.g. paid outside Razorpay). Grants jellos once.
 export async function markPaid(fd) {
   const org = await staff();
   const teamId = str(fd, 'teamId'), ref = str(fd, 'ref');
@@ -62,7 +62,7 @@ export async function markPaid(fd) {
   } catch (err) {
     back(path, err?.code === '23505' ? 'That payment reference is already used by another team.' : dbMessage(err));
   }
-  back(path, result.r === 'already_paid' ? 'That team had already paid.' : 'Marked paid. Peanuts granted.');
+  back(path, result.r === 'already_paid' ? 'That team had already paid.' : 'Marked paid. Jellos granted.');
 }
 
 /* ---------- Payments ---------- */
@@ -82,7 +82,7 @@ export async function assignPayment(fd) {
   } catch (err) {
     back('/admin/payments', err?.code === '23505' ? 'That payment is already linked to a team.' : dbMessage(err));
   }
-  back('/admin/payments', result?.r === 'already_paid' ? 'Linked, but that team had already paid: refund this payment in Razorpay.' : 'Payment matched. Peanuts granted.');
+  back('/admin/payments', result?.r === 'already_paid' ? 'Linked, but that team had already paid: refund this payment in Razorpay.' : 'Payment matched. Jellos granted.');
 }
 
 export async function ignorePayment(fd) {
