@@ -17,6 +17,12 @@ export const getSchedule = cache(async () => {
 
 export const getSettings = cache(async () => {
   const [s] = await sql`select * from event_settings`;
+  return mapSettings(s);
+});
+
+// event_settings row → settings object. Exported so batched queries (one round trip for a whole page) can
+// include `select * from event_settings` and map it here.
+export function mapSettings(s) {
   return {
     feePaise: Number(s.fee_paise),
     feeRupees: Number(s.fee_paise) / 100,
@@ -35,7 +41,7 @@ export const getSettings = cache(async () => {
     surveyAnswers: Number(s.survey_answers),
     candleSeconds: Number(s.candle_seconds),
   };
-});
+}
 
 // Dates are shown in IST and formatted on the server, so the browser never re-renders them differently.
 const IST = 'Asia/Kolkata';

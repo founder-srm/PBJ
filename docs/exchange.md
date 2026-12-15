@@ -48,7 +48,7 @@ Participants never see a formula. They see balances, prices, buttons and plain e
 
 | URL | Who | What |
 | --- | --- | --- |
-| `/dashboard?view=invest` | team leaders | `ExchangePanel` (client), laid out like a trading app: wallet; **Market** list (sort: most backed / A–Z / yours) with a sparkline, price and 10-minute change per team; the selected team's step-line price chart (drag to read any moment), key numbers and an Invest / Pull out ticket with quick amounts, beside the list when the panel is ≥ 960px wide or under the tapped row on phones; your investments as an allocation bar; your own price chart. Polls `GET /api/exchange` every 3 s, `?history=1` (sparklines, bucketed in SQL by `getMarketHistory()`) every 15 s, and `GET /api/exchange/chart?team=` (one team, viewer's room only) every 10 s. Charts are plain SVG in `charts.jsx`; price rises use the `rise` token (green), falls use `jelly` |
+| `/dashboard?view=invest` | team leaders | `ExchangePanel` (client), laid out like a trading app: wallet; **Market** list (sort: most backed / A–Z / yours) with a sparkline, price and 10-minute change per team; the selected team's step-line price chart (drag to read any moment), key numbers and an Invest / Pull out ticket with quick amounts, beside the list when the panel is ≥ 960px wide or under the tapped row on phones; your investments as an allocation bar; your own price chart. Polls `GET /api/exchange` every 3 s, `?history=1` (sparklines, bucketed in SQL) every 15 s, `GET /api/exchange/chart?team=` (one team, viewer's room only) every 10 s and your own chart every 30 s; all polling pauses while the tab is hidden. Charts are plain SVG in `charts.jsx`; price rises use the `rise` token (green), falls use `jelly` |
 | `/dashboard?view=shop` | team leaders | `ShopView` (refreshes every 5 s): price, stock left, status, sale times; `ShopBuy` (two-tap confirm; survey question builder) |
 | `/dashboard?view=surveys` | team leaders | answer other teams' surveys (`SurveyAnswer`); own surveys with an answers table |
 | `/board/<token>` | anyone with the link (projector) | `Board` (client, polls `GET /api/board/<token>` every 2.5 s): ranked price bars; 30-second candles for the team pitching now (or last). Token = `room_markets.board_token`, shown in `/admin/exchange` |
@@ -84,3 +84,12 @@ npm run dry-run:link-leader -- you@gmail.com --any 711
 ```
 
 Ledger rows can't be deleted, so to start a dry run over, reset the branch from main in Neon (`reset_from_parent`) and seed again (apply `0006` first if main doesn't have it yet: `npm run dry-run:migrate -- db/migrations/0006_exchange.sql`).
+
+## Speed
+
+Every read in `src/lib/exchange.js` is **one round trip**: its queries go to Neon as one read-only batch (`sql.transaction(…, { readOnly: true })`), and anything that depends on the team's room uses a subselect instead of a second trip. `getViewer()` is one round trip too and only rewrites the `users` row when the profile changed or `last_seen_at` is over 5 minutes old. Money moves are one database function call each. Trades don't re-render the dashboard; the Invest panel refreshes itself from `/api/exchange`.
+
+Measure on the dry-run branch with `npm run bench -- --teams 100 --seconds 20` (round trip, each page's data, then N teams polling and trading at once). From a laptop most of the time is the network distance to Neon (ap-southeast-1, ~170 ms from India); in production:
+
+- **Host the app in the same region as the database** (e.g. Vercel region `sin1`, Singapore). That turns each ~170 ms round trip into ~2 ms.
+- **Size the Neon compute for the event days**: the branches run at 0.25 CU. Raise the main branch's autoscaling (e.g. min 1, max 4 CU) and turn off scale-to-zero for the event, then set it back.

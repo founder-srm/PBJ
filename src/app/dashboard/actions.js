@@ -69,7 +69,8 @@ export async function trade(input) {
   } catch (err) {
     return failed(err, 'trade');
   }
-  revalidatePath('/dashboard');
+  // No revalidatePath: re-rendering the whole dashboard after every trade is wasted work at 100 teams; the Invest
+  // panel refreshes its own numbers from /api/exchange right after.
   return { ok: true };
 }
 

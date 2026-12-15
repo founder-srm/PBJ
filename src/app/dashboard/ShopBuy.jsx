@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button, Field, Input } from '../../design-system/components.jsx';
 import { buyItem } from './actions.js';
 
@@ -11,7 +10,6 @@ const blankQuestion = () => ({ prompt: '', kind: 'choice', options: '' });
 // Buy one item. Two taps: "Buy" then "Yes, spend …", so a stray tap can't spend jellos.
 // A quick survey first asks for its questions (1 to 3; multiple choice or short answer).
 export default function ShopBuy({ item, available }) {
-  const router = useRouter();
   const [step, setStep] = useState('idle'); // idle | survey | confirm | done
   const [questions, setQuestions] = useState([blankQuestion()]);
   const [error, setError] = useState('');
@@ -38,7 +36,7 @@ export default function ShopBuy({ item, available }) {
       const res = await buyItem({ itemId: item.id, key: crypto.randomUUID(), survey: isSurvey ? surveyPayload() : undefined });
       if (res?.error) { setStep('idle'); return setError(res.error); }
       setStep('done');
-      router.refresh();
+      // buyItem / answerSurvey call revalidatePath, so the fresh page arrives with the action's response.
     });
   }
 

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { Badge, Button, Input, JelloAmount } from '../../design-system/components.jsx';
 import { PriceChart, Sparkline } from './charts.jsx';
 import { trade } from './actions.js';
@@ -9,6 +8,9 @@ import { trade } from './actions.js';
 const POLL_MS = 3000;      // prices, wallet, limits
 const HISTORY_MS = 15000;  // sparklines
 const CHART_MS = 10000;    // the open team's big chart
+const OWN_CHART_MS = 30000; // your own team's chart, further down the page
+// Phones keep tabs open with the screen locked; don't poll while the page isn't visible.
+const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible';
 const fmt = (n) => Number(n).toLocaleString('en-US');
 const fmtPrice = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmtShares = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -19,7 +21,6 @@ const SORTS = [['raised', 'Most backed'], ['az', 'A–Z'], ['mine', 'Yours']];
 // and for the selected team a price chart and an order ticket. Wide screens show the chart beside the list;
 // phones open it under the tapped row. `initial` is getExchange(…, { history: true }) from the server.
 export default function ExchangePanel({ initial }) {
-  const router = useRouter();
   const [state, setState] = useState(initial);
   const [history, setHistory] = useState(initial?.history ?? null);
   const [selected, setSelected] = useState(null);
@@ -40,9 +41,11 @@ export default function ExchangePanel({ initial }) {
 
   useEffect(() => {
     alive.current = true;
-    const a = setInterval(() => refresh(false), POLL_MS);
-    const b = setInterval(() => refresh(true), HISTORY_MS);
-    return () => { alive.current = false; clearInterval(a); clearInterval(b); };
+    const a = setInterval(() => { if (visible()) refresh(false); }, POLL_MS);
+    const b = setInterval(() => { if (visible()) refresh(true); }, HISTORY_MS);
+    const back = () => { if (visible()) refresh(true); }; // catch up at once when the tab comes back
+    document.addEventListener('visibilitychange', back);
+    return () => { alive.current = false; clearInterval(a); clearInterval(b); document.removeEventListener('visibilitychange', back); };
   }, []);
 
   // Side-by-side layout when the panel itself is at least 960px wide (the dashboard sidebar takes room, so the
@@ -81,7 +84,7 @@ export default function ExchangePanel({ initial }) {
     return was ? ((t.price - was) / was) * 100 : 0;
   };
   const detail = (t, inSide = false) => (
-    <TeamDetail key={t.id} team={t} state={state} inSide={inSide} onDone={async () => { await refresh(true); router.refresh(); }} />
+    <TeamDetail key={t.id} team={t} state={state} inSide={inSide} onDone={() => refresh(true)} />
   );
 
   return (
@@ -232,7 +235,7 @@ function PriceCell({ price }) {
 }
 
 // Load (and keep refreshing) one team's full price history.
-function useChart(teamId, live = true) {
+function useChart(teamId, live = true, every = CHART_MS) {
   const [data, setData] = useState(null);
   useEffect(() => {
     let alive = true;
@@ -243,14 +246,14 @@ function useChart(teamId, live = true) {
       } catch {}
     };
     load();
-    const id = live ? setInterval(load, CHART_MS) : null;
+    const id = live ? setInterval(() => { if (visible()) load(); }, every) : null;
     return () => { alive = false; if (id) clearInterval(id); };
-  }, [teamId, live]);
+  }, [teamId, live, every]);
   return data;
 }
 
 function OwnChart({ teamId, price }) {
-  const data = useChart(teamId);
+  const data = useChart(teamId, true, OWN_CHART_MS);
   if (data && data.trades === 0) return <p className="ex-note">Your share price is {fmtPrice(price)}. Its chart appears after the first investment in your team.</p>;
   return <div className="ex-ownchart"><p className="ex-note">Your share price</p><PriceChart data={data} height={180} /></div>;
 }

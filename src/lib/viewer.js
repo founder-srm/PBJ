@@ -25,15 +25,22 @@ export const getViewer = cache(async () => {
   if (!user) return null;
 
   const email = user.email.toLowerCase();
-  // Make sure the app's users row exists (users.id is the Neon Auth user id).
+  // One round trip: make sure the app's users row exists (users.id is the Neon Auth user id), read the role and
+  // the leader's team (team_members.user_id on position 1). The row is only rewritten when the profile changed
+  // or last_seen_at is over 5 minutes old, so pages that poll every few seconds don't write on every request.
   const [row] = await sql`
-    insert into users (id, email, name, avatar_url, last_seen_at)
-    values (${user.id}, ${email}, ${user.name || email}, ${user.image ?? null}, now())
-    on conflict (id) do update set email = excluded.email, name = excluded.name, avatar_url = excluded.avatar_url, last_seen_at = now()
-    returning role`;
-
-  // A team belongs to the leader's login account (team_members.user_id on position 1).
-  const [membership] = await sql`select team_id from team_members where user_id = ${user.id} limit 1`;
+    with up as (
+      insert into users (id, email, name, avatar_url, last_seen_at)
+      values (${user.id}, ${email}, ${user.name || email}, ${user.image ?? null}, now())
+      on conflict (id) do update set email = excluded.email, name = excluded.name, avatar_url = excluded.avatar_url, last_seen_at = now()
+        where users.email is distinct from excluded.email or users.name is distinct from excluded.name
+          or users.avatar_url is distinct from excluded.avatar_url
+          or users.last_seen_at is null or users.last_seen_at < now() - interval '5 minutes'
+      returning role
+    )
+    select coalesce((select role from up), (select role from users where id = ${user.id})) as role,
+      (select team_id from team_members where user_id = ${user.id} limit 1) as team_id`;
+  const membership = row?.team_id ? { team_id: row.team_id } : null;
 
   return {
     id: user.id,

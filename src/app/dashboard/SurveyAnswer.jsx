@@ -1,13 +1,11 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button, Input } from '../../design-system/components.jsx';
 import { answerSurvey } from './actions.js';
 
 // Answer one survey. Every question is required; the team is paid when it submits.
 export default function SurveyAnswer({ survey }) {
-  const router = useRouter();
   const [answers, setAnswers] = useState({});
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -22,7 +20,7 @@ export default function SurveyAnswer({ survey }) {
       const res = await answerSurvey({ surveyId: survey.id, answers });
       if (res?.error) return setError(res.error);
       setDone(true);
-      router.refresh();
+      // buyItem / answerSurvey call revalidatePath, so the fresh page arrives with the action's response.
     });
   }
 

@@ -38,27 +38,32 @@ export default async function DashboardPage({ searchParams }) {
   const { view: requested } = await searchParams;
   const view = VIEWS.find((v) => v.id === requested)?.id ?? VIEWS[0].id;
 
-  const [schedule, settings] = await Promise.all([getSchedule(), getSettings()]);
-  const [team] = await sql`
-    select t.name, t.slug, t.stage, t.size, t.team_code, t.pitch_video_url, t.created_at, r.name as room, w.available, w.locked
-    from teams t
-    left join rooms r on r.id = t.room_id
-    join team_wallets w on w.team_id = t.id
-    where t.id = ${viewer.teamId}`;
-  const members = view === 'team'
-    ? await sql`
-        select position, name, ra_number, college_email from team_members
-        where team_id = ${viewer.teamId} order by position`
-    : [];
+  // Everything this view needs, in parallel (each is one round trip): schedule, settings, the team, and the
+  // view's own data. Only the home view's live Exchange card depends on the team's stage, so it waits.
+  const [schedule, settings, [team], members, viewData] = await Promise.all([
+    getSchedule(),
+    getSettings(),
+    sql`
+      select t.name, t.slug, t.stage, t.size, t.team_code, t.pitch_video_url, t.created_at, r.name as room, w.available, w.locked
+      from teams t
+      left join rooms r on r.id = t.room_id
+      join team_wallets w on w.team_id = t.id
+      where t.id = ${viewer.teamId}`,
+    view === 'team'
+      ? sql`select position, name, ra_number, college_email from team_members where team_id = ${viewer.teamId} order by position`
+      : [],
+    view === 'invest' ? getExchange(viewer.teamId, { history: true })
+      : view === 'shop' ? getShop(viewer.teamId)
+      : view === 'surveys' ? getSurveys(viewer.teamId)
+      : null,
+  ]);
   const stage = effectiveStage(team.stage, schedule);
   const badge = STAGE_BADGE[stage];
   const playing = PLAYING.includes(team.stage);
   const available = Number(team.available), locked = Number(team.locked);
-  const [exchange, shop, surveys] = await Promise.all([
-    view === 'invest' ? getExchange(viewer.teamId, { history: true }) : view === 'home' && stage === 'live' ? getExchange(viewer.teamId) : null,
-    view === 'shop' ? getShop(viewer.teamId) : null,
-    view === 'surveys' ? getSurveys(viewer.teamId) : null,
-  ]);
+  const exchange = view === 'invest' ? viewData : view === 'home' && stage === 'live' ? await getExchange(viewer.teamId) : null;
+  const shop = view === 'shop' ? viewData : null;
+  const surveys = view === 'surveys' ? viewData : null;
   // Re-check the video's sharing while it's under review, in case the team made it private after submitting.
   const videoAccess = view === 'home' && stage === 'in_review' && team.pitch_video_url ? await checkDriveLink(team.pitch_video_url) : null;
   const opensOn = `Opens ${formatDate(schedule.event.startsAt).replace(/ \d{4}$/, '')}`;
