@@ -14,6 +14,7 @@ How a request moves through the PBJ site, what renders where, and how the pieces
 | `/api/auth/*` | `src/app/api/auth/[...path]/route.js` | Proxy to Neon Auth | Browser auth client |
 | `/api/me` | `src/app/api/me/route.js` | JSON, never cached | Browser (navbar, hero) |
 | `/api/exchange` | `src/app/api/exchange/route.js` | JSON, never cached | The signed-in team (Invest view polls it) |
+| `/api/exchange/chart?team=` | `src/app/api/exchange/chart/route.js` | JSON, never cached | The signed-in team, for teams in its own room |
 | `/board/<token>` | `src/app/board/[token]/page.jsx` | Server, per request; client polls `/api/board/<token>` | Anyone with the room's board link (projector) |
 
 ## Layers

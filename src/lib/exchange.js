@@ -51,10 +51,11 @@ export function friendlyError(err, settings) {
 }
 
 // Everything a team's Invest view needs. Polled by the dashboard (GET /api/exchange).
-export async function getExchange(teamId) {
+// { history: true } adds sparkline data for every team in the room (the client asks for it less often).
+export async function getExchange(teamId, { history = false } = {}) {
   const settings = await getSettings();
   const [me] = await sql`
-    select t.id, t.name, t.stage, t.room_id, r.name as room, m.state, m.payout_at, w.available, w.locked, tp.price, tp.net_raised
+    select t.id, t.name, t.stage, t.room_id, r.name as room, m.state, m.payout_at, m.opened_at, m.settled_at, w.available, w.locked, tp.price, tp.net_raised
     from teams t
     join team_wallets w on w.team_id = t.id
     join team_prices tp on tp.team_id = t.id
@@ -96,6 +97,7 @@ export async function getExchange(teamId) {
     canTrade: playing && state === 'open',
     wallet: { available, locked: Number(me.locked) },
     limits: { min: settings.budgetMin, max: settings.budgetMax, perTeam: settings.perTeamMax },
+    startPrice: settings.startPrice,
     invested,
     canStillInvest: Math.min(totalLeft, available),
     burned: Number(burn[0].burned),
@@ -115,10 +117,72 @@ export async function getExchange(teamId) {
       };
     }),
     received: received.map((r) => ({ name: r.name, cost: Number(r.cost_basis), shares: Number(r.shares) })),
+    history: history && me.room_id ? await getMarketHistory(me.room_id, { openedAt: me.opened_at, settledAt: me.settled_at, startPrice: settings.startPrice }) : undefined,
     payout: me.payout_at ? {
       total: payouts.reduce((s, p) => s + Number(p.amount), 0),
       rows: payouts.map((p) => ({ name: p.name, cost: Number(p.cost_basis), shares: Number(p.shares), perShare: Number(p.payout_per_share), amount: Number(p.amount) })),
     } : null,
+  };
+}
+
+// Price history for every team in a room, for sparklines: each team's price at the end of SPARK_POINTS equal
+// time slices from the market opening to now (or to settlement), carried forward, plus its price 10 minutes ago.
+// Bucketed in SQL so the payload stays small however many trades there are.
+const SPARK_POINTS = 30;
+export async function getMarketHistory(roomId, { openedAt, settledAt, startPrice }) {
+  const [{ first }] = await sql`select min(created_at) as first from trades where room_id = ${roomId}`;
+  const end = settledAt ? new Date(settledAt) : new Date();
+  if (!first) return { points: SPARK_POINTS, series: {}, ago: {} };
+  const start = new Date(openedAt ?? first);
+  const s = start.getTime() / 1000, e = Math.max(end.getTime() / 1000, s + 60);
+  const [buckets, ago] = await Promise.all([
+    sql`
+      select target_team_id as id, greatest(1, least(${SPARK_POINTS}, width_bucket(extract(epoch from created_at)::float8, ${s}::float8, ${e}::float8, ${SPARK_POINTS}))) as b,
+        (array_agg(price_after order by created_at desc, id desc))[1] as p
+      from trades where room_id = ${roomId} group by 1, 2`,
+    sql`
+      select distinct on (target_team_id) target_team_id as id, price_after as p from trades
+      where room_id = ${roomId} and created_at <= now() - interval '10 minutes'
+      order by target_team_id, created_at desc, id desc`,
+  ]);
+  const byTeam = {};
+  for (const r of buckets) (byTeam[r.id] ??= {})[r.b] = Number(r.p);
+  const series = {};
+  for (const [id, slots] of Object.entries(byTeam)) {
+    let last = startPrice;
+    series[id] = Array.from({ length: SPARK_POINTS }, (_, k) => (last = slots[k + 1] ?? last));
+  }
+  return { points: SPARK_POINTS, series, ago: Object.fromEntries(ago.map((r) => [r.id, Number(r.p)])) };
+}
+
+// One team's full price history for the big chart. Only for teams in the viewer's own room (or the viewer itself).
+export async function getTeamChart(viewerTeamId, targetId) {
+  const settings = await getSettings();
+  const [t] = await sql`
+    select t.id, t.name, m.opened_at, m.settled_at, tp.price, tp.net_raised, tp.investors
+    from teams t
+    join teams v on v.id = ${viewerTeamId}
+    join room_markets m on m.room_id = t.room_id
+    join team_prices tp on tp.team_id = t.id
+    where t.id = ${targetId} and t.room_id = v.room_id`;
+  if (!t) return null;
+  const trades = await sql`
+    select price_after, created_at, side, amount from trades where target_team_id = ${targetId}
+    order by created_at, id limit 3000`;
+  const end = t.settled_at ? new Date(t.settled_at) : new Date();
+  const start = t.opened_at ? new Date(t.opened_at) : trades[0] ? new Date(trades[0].created_at) : end;
+  return {
+    teamId: t.id,
+    name: t.name,
+    startPrice: settings.startPrice,
+    price: Number(t.price),
+    raised: Number(t.net_raised),
+    investors: t.investors,
+    trades: trades.length,
+    start: start.toISOString(),
+    end: end.toISOString(),
+    live: !t.settled_at,
+    points: trades.map((r) => ({ t: new Date(r.created_at).toISOString(), p: Number(r.price_after) })),
   };
 }
 

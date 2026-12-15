@@ -55,7 +55,7 @@ export default async function DashboardPage({ searchParams }) {
   const playing = PLAYING.includes(team.stage);
   const available = Number(team.available), locked = Number(team.locked);
   const [exchange, shop, surveys] = await Promise.all([
-    (view === 'invest' || (view === 'home' && stage === 'live')) ? getExchange(viewer.teamId) : null,
+    view === 'invest' ? getExchange(viewer.teamId, { history: true }) : view === 'home' && stage === 'live' ? getExchange(viewer.teamId) : null,
     view === 'shop' ? getShop(viewer.teamId) : null,
     view === 'surveys' ? getSurveys(viewer.teamId) : null,
   ]);
@@ -93,7 +93,7 @@ export default async function DashboardPage({ searchParams }) {
         <JellyDrip className="page-drip" />
         <SiteHeader />
         <main className="plain-main">
-          <div className="plain-inner dash">
+          <div className={view === 'invest' ? 'plain-inner dash dash-wide' : 'plain-inner dash'}>
             {view === 'home' ? (
               <>
                 <div className="band-head">
