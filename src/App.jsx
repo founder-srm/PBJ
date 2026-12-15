@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
-  Badge, Button, Clouds, Countdown, DayTimeline, FAQ, Footer, JellyDrip, NavBar, PeanutAmount, RegistrationForm, StatTile,
+  Badge, Button, Clouds, Countdown, DayTimeline, FAQ, Footer, JellyDrip, NavBar, JelloAmount, RegistrationForm, StatTile,
 } from './design-system/components.jsx';
 import { EVENT, DAYS, FAQS } from './content.js';
 
@@ -132,11 +132,11 @@ export default function App() {
             <p className="letter" aria-hidden="true">P</p>
             <p className="eyebrow">Day 1 · Pitch</p>
             <h2>Ninety seconds to make your room believe.</h2>
-            <p>Every team pitches to the other teams in its room. Then the room invests. Your ₹{EVENT.fee} fee comes back as <PeanutAmount value={100000} size="sm" unit />, and you must put 20,000–40,000 of them into teams you believe in.</p>
+            <p>Every team pitches to the other teams in its room. Then the room invests. Your ₹{EVENT.fee} fee comes back as <JelloAmount value={100000} size="sm" unit />, and you must put 20,000–40,000 of them into teams you believe in.</p>
             <ul className="facts">
               <li>Funding lands in a team’s wallet the moment someone invests.</li>
               <li>Share prices rise live on the projector after every window.</li>
-              <li>Back the teams that score well and you earn Peanuts back.</li>
+              <li>Back the teams that score well and you earn jellos back.</li>
             </ul>
           </div>
         </section>
@@ -147,7 +147,7 @@ export default function App() {
             <p className="letter" aria-hidden="true">B</p>
             <p className="eyebrow">Day 1 → Day 2 · Build</p>
             <h2>Ship something people can actually use.</h2>
-            <p>Build all afternoon and overnight. AI and no-code tools are welcome. Spend Peanuts on mentor slots, design help and user testing. Submit your product link by 8:00 on Day 2, when FC seniors evaluate every team.</p>
+            <p>Build all afternoon and overnight. AI and no-code tools are welcome. Spend jellos on mentor slots, design help and user testing. Submit your product link by 8:00 on Day 2, when FC seniors evaluate every team.</p>
             <ul className="facts">
               <li>Judged on the version you submit, not the one in your head.</li>
               <li>Strong scores pay your investors, so funding follows quality.</li>
@@ -163,7 +163,7 @@ export default function App() {
             <h2>Go out and win real users.</h2>
             <p>Every team gets its own PBJ link. A student signs in with their college account, is counted once, and lands on your product. Fake sign-ups and other participants don’t count.</p>
             <ul className="facts">
-              <li>Buy Founders Club posts and broadcasts with your Peanuts.</li>
+              <li>Buy Founders Club posts and broadcasts with your jellos.</li>
               <li>The top 15 by evaluation and verified users reach the finals.</li>
             </ul>
           </div>

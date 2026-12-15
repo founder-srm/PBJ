@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PeanutAmount } from '../../../../design-system/components.jsx';
+import { JelloAmount } from '../../../../design-system/components.jsx';
 import { sql } from '../../../../lib/db.js';
 import { formatDateTime, getSettings } from '../../../../lib/event.js';
 import { assignVenue, markPaid, setReview, withdrawTeam } from '../../actions.js';
+import { adjustWallet } from '../../exchange-actions.js';
 import { STAGE_LABEL } from '../../labels.js';
 import { checkDriveLink } from '../../../../lib/drive.js';
 import { getCriteria } from '../../../../lib/judge.js';
@@ -13,36 +14,44 @@ export const dynamic = 'force-dynamic';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (d) => (d ? formatDateTime(new Date(d)) : '—');
 
-// One team, everything an organiser needs: contacts, members, Peanuts, investments both ways, payments.
+// One team, everything an organiser needs: contacts, members, jellos (with the full ledger), investments both ways, payments.
 export default async function AdminTeam({ params, searchParams }) {
   const { id } = await params;
   const { msg } = await searchParams;
   if (!UUID.test(id)) notFound();
 
   const [team] = await sql`
-    select t.*, r.name as room, b.balance, u.email as login_email, u.name as login_name
+    select t.*, r.name as room, w.balance, w.available, w.locked, tp.price, u.email as login_email, u.name as login_name
     from teams t
     left join rooms r on r.id = t.room_id
-    join team_balances b on b.team_id = t.id
+    join team_wallets w on w.team_id = t.id
+    join team_prices tp on tp.team_id = t.id
     left join team_members lm on lm.team_id = t.id and lm.position = 1
     left join users u on u.id = lm.user_id
     where t.id = ${id}`;
   if (!team) notFound();
 
-  const [members, made, received, payments, rooms, settings, pitching] = await Promise.all([
+  const [members, made, received, payments, rooms, settings, pitching, ledger, bought] = await Promise.all([
     sql`select position, name, ra_number, college_email, phone, faculty_advisor, faculty_email from team_members where team_id = ${id} order by position`,
     sql`
-      select i.investee_team_id as team_id, t.name, sum(i.amount)::bigint as total, count(*)::int as times, max(i.created_at) as last_at
-      from investments i join teams t on t.id = i.investee_team_id
-      where i.investor_team_id = ${id} group by i.investee_team_id, t.name order by total desc`,
+      select p.target_team_id as team_id, t.name, p.cost_basis as total, p.shares, p.updated_at as last_at
+      from positions p join teams t on t.id = p.target_team_id
+      where p.investor_team_id = ${id} and (p.cost_basis > 0 or p.shares > 0) order by p.cost_basis desc`,
     sql`
-      select i.investor_team_id as team_id, t.name, sum(i.amount)::bigint as total, count(*)::int as times, max(i.created_at) as last_at
-      from investments i join teams t on t.id = i.investor_team_id
-      where i.investee_team_id = ${id} group by i.investor_team_id, t.name order by total desc`,
+      select p.investor_team_id as team_id, t.name, p.cost_basis as total, p.shares, p.updated_at as last_at
+      from positions p join teams t on t.id = p.investor_team_id
+      where p.target_team_id = ${id} and (p.cost_basis > 0 or p.shares > 0) order by p.cost_basis desc`,
     sql`select razorpay_payment_id, amount_paise, state, note, received_at from payments where team_id = ${id} order by received_at`,
     sql`select id, name from rooms order by name`,
     getSettings(),
     sql`select r.name from pitches p join rooms r on r.id = p.room_id where p.team_id = ${id} and p.ended_at is null`,
+    sql`
+      select e.id, e.amount, e.entry_type, e.bucket, e.created_at, e.memo, e.ref, o.name as other, o.id as other_id, u.email as by
+      from ledger_entries e left join teams o on o.id = e.other_team_id left join users u on u.id = e.created_by
+      where e.team_id = ${id} order by e.created_at desc, e.id desc`,
+    sql`
+      select p.id, i.name, p.unit_price, p.status, p.created_at, p.fulfilled_at from purchases p join shop_items i on i.id = p.item_id
+      where p.team_id = ${id} order by p.created_at`,
   ]);
   const [criteria, judging, marks] = await Promise.all([
     getCriteria(),
@@ -79,9 +88,9 @@ export default async function AdminTeam({ params, searchParams }) {
       {msg ? <p className="admin-msg" role="status">{msg}</p> : null}
 
       <div className="admin-stats">
-        <div className="admin-panel"><p className="admin-sub">Peanuts now</p><PeanutAmount value={Number(team.balance)} size="md" /></div>
-        <div className="admin-panel"><p className="admin-sub">Invested in others</p><PeanutAmount value={invested} size="md" /><p className="admin-sub">of {settings.budgetMax.toLocaleString('en-US')} budget · {made.length} teams</p></div>
-        <div className="admin-panel"><p className="admin-sub">Raised from others</p><PeanutAmount value={raised} size="md" /><p className="admin-sub">from {received.length} teams</p></div>
+        <div className="admin-panel"><p className="admin-sub">Available jellos</p><JelloAmount value={Number(team.available)} size="md" /><p className="admin-sub">+ {Number(team.locked).toLocaleString('en-US')} locked · total {Number(team.balance).toLocaleString('en-US')}</p></div>
+        <div className="admin-panel"><p className="admin-sub">Invested in others</p><JelloAmount value={invested} size="md" /><p className="admin-sub">{settings.budgetMin.toLocaleString('en-US')}–{settings.budgetMax.toLocaleString('en-US')} required · {made.length} teams</p></div>
+        <div className="admin-panel"><p className="admin-sub">Raised from others</p><JelloAmount value={raised} size="md" /><p className="admin-sub">from {received.length} teams · share price {Number(team.price).toFixed(1)}</p></div>
       </div>
 
       <div className="admin-grid admin-grid-wide">
@@ -183,6 +192,48 @@ export default async function AdminTeam({ params, searchParams }) {
         ) : <p className="admin-sub">No judge has scored this team yet.</p>}
       </section>
 
+      <section className="admin-panel">
+        <h2>Ledger <span className="admin-count">{ledger.length} entries</span></h2>
+        <form action={adjustWallet} className="admin-inline admin-adjust">
+          <input type="hidden" name="teamId" value={id} />
+          <input type="hidden" name="key" value={crypto.randomUUID()} />
+          <input name="amount" type="number" step="1" placeholder="+500 or −500" aria-label="Jellos to add (negative to remove)" required />
+          <input name="reason" placeholder="Reason (required)" aria-label="Reason" required minLength={3} maxLength={300} />
+          <button className="admin-btn" type="submit">Adjust wallet</button>
+        </form>
+        {ledger.length ? (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead><tr><th>When</th><th>Type</th><th>Jellos</th><th>Bucket</th><th>Other team</th><th>Note</th><th>By</th></tr></thead>
+              <tbody>
+                {ledger.map((e) => (
+                  <tr key={e.id}>
+                    <td>{when(e.created_at)}</td>
+                    <td><code>{e.entry_type}</code></td>
+                    <td><JelloAmount value={Number(e.amount)} size="sm" signed /></td>
+                    <td>{e.bucket}</td>
+                    <td>{e.other_id ? <Link href={`/admin/teams/${e.other_id}`}>{e.other}</Link> : '—'}</td>
+                    <td>{e.memo ?? (e.ref && !e.ref.startsWith('trade:') ? e.ref : '—')}</td>
+                    <td>{e.by ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="admin-sub">No jellos have moved yet.</p>}
+      </section>
+
+      {bought.length ? (
+        <section className="admin-panel">
+          <h2>Shop purchases</h2>
+          <ul className="admin-list">
+            {bought.map((b) => (
+              <li key={b.id}>{b.name} · {Number(b.unit_price).toLocaleString('en-US')} · {when(b.created_at)} · {b.status === 'fulfilled' ? `delivered ${when(b.fulfilled_at)}` : b.status}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {payments.length ? (
         <section className="admin-panel">
           <h2>Payments</h2>
@@ -204,17 +255,17 @@ function InvestTable({ title, rows, total, empty }) {
       {rows.length ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Team</th><th>Peanuts</th><th>Times</th><th>Last</th></tr></thead>
+            <thead><tr><th>Team</th><th>Jellos (net)</th><th>Shares</th><th>Last change</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.team_id}>
                   <td><Link href={`/admin/teams/${r.team_id}`}>{r.name}</Link></td>
-                  <td><PeanutAmount value={Number(r.total)} size="sm" /></td>
-                  <td>{r.times}</td>
+                  <td><JelloAmount value={Number(r.total)} size="sm" /></td>
+                  <td>{Number(r.shares).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
                   <td>{formatDateTime(new Date(r.last_at))}</td>
                 </tr>
               ))}
-              <tr><td><strong>Total</strong></td><td><PeanutAmount value={total} size="sm" /></td><td colSpan={2} /></tr>
+              <tr><td><strong>Total</strong></td><td><JelloAmount value={total} size="sm" /></td><td colSpan={2} /></tr>
             </tbody>
           </table>
         </div>

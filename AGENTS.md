@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # PBJ: guide for coding agents
 
-PBJ (Pitch, Build and Jump) is Founders Club's three-day startupathon at SRM. This repo is its website and, increasingly, its event platform: a 3D scroll-story landing page, team-leader login, team registration, and a team dashboard that will grow into the wallet (Peanuts), investing, shop and leaderboard.
+PBJ (Pitch, Build and Jump) is Founders Club's three-day startupathon at SRM. This repo is its website and, increasingly, its event platform: a 3D scroll-story landing page, team-leader login, team registration, and a team dashboard that will grow into the wallet (jellos), investing, shop and leaderboard.
 
 Read this file first, then only the `docs/` file for the area you're changing. Several agents may be working at the same time; the rules in **Working in parallel** are what keep you from overwriting each other.
 
@@ -48,10 +48,12 @@ src/
     page.jsx                  /            → renders src/HomePage.jsx
     login/page.jsx            /login       (server; redirects signed-in users)
     register/page.jsx         /register    (server; gate) + actions.js (registerTeam server action)
-    dashboard/page.jsx        /dashboard   (server; team home)
-    admin/*                   /admin/{teams,payments,venues,judging,judges,schedule} (organisers only)
+    dashboard/page.jsx        /dashboard   (server; team home + ?view=invest|shop|surveys|leaderboard|team)
+    admin/*                   /admin/{teams,payments,venues,exchange,shop,scores,judging,judges,schedule} (organisers only)
+    board/[token]/            /board/<token> public projector board for one room (prices + candles)
     judge/*                   /judge, /judge/[teamId] (judges score teams in their venues)
-    api/pitch/route.js        live investing state for the dashboard
+    api/exchange/route.js     the team's live Exchange state (Invest view polls it)
+    api/board/[token]/        projector board data (public, token-keyed)
     api/razorpay/webhook/     Razorpay payment.captured → confirm_team_payment()
     not-found.jsx             404 page
     api/auth/[...path]/       Neon Auth proxy (do not edit)
@@ -71,7 +73,8 @@ src/
     useViewerStatus.js        client hook: signed in? registered?
     event.js                  getSchedule(), getSettings(), IST date formatting (server-only)
     stage.js                  effectiveStage(), windowState()
-    live.js                   getLiveState(): venue, current pitch, invest budget (server-only)
+    exchange.js               getExchange(), getShop(), getSurveys(), getBoard(), friendlyError() (server-only)
+    candles.js                buildCandles(): OHLC candles for the board (pure)
     admin.js                  requireOrganiser() (server-only)
     judge.js                  requireJudge(), getCriteria(), getRounds(), pickRound() (server-only)
     venues.js                 divideEvenly(): split teams across venues
@@ -91,11 +94,12 @@ _archive/                     Old Vite version (ignored; don't touch)
 | --- | --- |
 | How requests flow, rendering modes, where code runs | `docs/architecture.md` |
 | Login, sessions, who counts as verified, protecting a route | `docs/auth.md` |
-| Tables, the Peanuts ledger, migrations, querying | `docs/database.md` |
+| Tables, the jellos ledger, migrations, querying | `docs/database.md` |
 | Colours, components, CSS conventions, dark mode | `docs/design-system.md` |
 | The landing page, scroll story, 3D sandwich, event copy | `docs/landing.md` |
 | Registration form, validation rules, dashboard | `docs/registration-and-dashboard.md` |
-| Building the shop, investing, leaderboard, payments next | `docs/roadmap.md` |
+| The Exchange (investing), shop, surveys, Day 2 payout, projector board | `docs/exchange.md` |
+| What isn't built yet | `docs/roadmap.md` |
 | How to verify a change (build, headless Chrome, DB tests) | `docs/testing.md` |
 
 ## Working in parallel
@@ -135,10 +139,10 @@ Code in one area relies on these. Don't change their shape without updating ever
 - `registrationSchema` / `fieldErrors()` (`src/lib/registration.js`): used by the form (client) and `registerTeam` (server). Error keys are dotted paths like `members.1.raNumber`.
 - `registerTeam(input)` server action → `{ errors }` | `{ formError }` | redirects to `/dashboard`.
 - Route constants `REGISTER_HREF`, `LOGIN_HREF`, `DASHBOARD_HREF` in `src/site.jsx`.
-- Database views `team_balances`, `verified_users`, `leaderboard`: platform pages read these instead of re-deriving numbers.
+- Database views `team_balances`, `team_wallets` (available / locked), `team_prices`, `ledger_entries`, `verified_users`, `leaderboard`: platform pages read these instead of re-deriving numbers.
 - `getSchedule()` / `getSettings()` (`src/lib/event.js`, server-only): event dates and settings from `event_schedule` / `event_settings`. Never hard-code a stage date.
 - `effectiveStage(stage, schedule)` (`src/lib/stage.js`): what a team sees; see `docs/registration-and-dashboard.md`.
-- DB functions `confirm_team_payment()` and `invest()`: the only way to mark a team paid or invest (see `docs/database.md`).
+- DB functions `confirm_team_payment()`, `exchange_invest()` / `exchange_pull_out()`, `set_market_state()` / `settle_market()`, `buy_item()`, `answer_survey()` / `settle_survey()`, `run_payout()`, `admin_adjust()`: the only ways to move jellos (see `docs/exchange.md` and `docs/database.md`). Error messages start with a code that `friendlyError()` maps to plain language.
 - `requireOrganiser()` / `getOrganiser()` (`src/lib/admin.js`): guard for `/admin/*` pages and actions.
 - `requireJudge()` / `getJudge()` / `getCriteria()` / `getRounds()` / `pickRound()` (`src/lib/judge.js`), DB function `save_evaluation(judge, round, team, scores, notes)` and per-round views `evaluation_totals`, `team_judging`, `criterion_averages`: judging (see `docs/database.md`).
 
@@ -146,7 +150,7 @@ Code in one area relies on these. Don't change their shape without updating ever
 
 - **Server vs client.** Anything that touches `sql`, `auth`, or env secrets imports `'server-only'` and must never be imported by a `'use client'` file. Client code talks to the server through server actions or `src/app/api/*`.
 - **Validate on the server.** Client checks are for UX. Every write re-validates with the shared Zod schema, and the database constraints are the final word.
-- **Money is the ledger.** Never store or update a balance. Move Peanuts only by inserting a balanced `ledger_transactions` + `ledger_postings` pair in one transaction (see `docs/database.md`). The database rejects anything else.
+- **Money is the ledger.** Never store or update a balance. Move jellos only by inserting a balanced `ledger_transactions` + `ledger_postings` pair in one transaction (see `docs/database.md`). The database rejects anything else.
 - **Pages that read the session or DB** export `dynamic = 'force-dynamic'`. The home page stays static; it learns the visitor's state in the browser.
 - **Styling.** Use tokens (`var(--jelly)`, `var(--space-6)`…) and design-system classes; no hard-coded colours except brand marks (e.g. the Google button). Every page must work at 390px wide with no horizontal scroll, and in light and dark themes.
 - **Copy.** Plain, direct sentences. Dates and the fee come from `src/content.js` (`EVENT`); don't hard-code them.

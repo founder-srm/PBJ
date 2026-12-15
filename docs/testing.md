@@ -1,6 +1,6 @@
 # Verifying changes
 
-There are no unit tests. Verify by building, then exercising the real thing. Start your own server; port 3000 is usually the owner's dev server, so don't kill it.
+There are no unit tests. The Exchange has script tests that run against the Neon branch `dry-run` (`npm run test:exchange`, `test:shop`, `test:payout`; see `docs/exchange.md`). Verify by building, then exercising the real thing. Start your own server; port 3000 is usually the owner's dev server, so don't kill it.
 
 ## 1. Build
 

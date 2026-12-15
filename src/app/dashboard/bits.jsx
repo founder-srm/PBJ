@@ -7,8 +7,11 @@ import { useRouter } from 'next/navigation';
 export function AutoRefresh({ ms = 10000 }) {
   const router = useRouter();
   useEffect(() => {
-    const id = setInterval(() => router.refresh(), ms);
-    return () => clearInterval(id);
+    // Skip while the tab is hidden (phones keep tabs open with the screen locked): a refresh re-renders the page.
+    const id = setInterval(() => { if (document.visibilityState === 'visible') router.refresh(); }, ms);
+    const back = () => { if (document.visibilityState === 'visible') router.refresh(); }; // catch up when the tab comes back
+    document.addEventListener('visibilitychange', back);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', back); };
   }, [router, ms]);
   return null;
 }

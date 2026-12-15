@@ -69,7 +69,7 @@ export default function RegistrationForm({ fee = 200, leader }) {
     <form className="pbj pbj-reg reg-form" onSubmit={submit} noValidate>
       <div className="pbj-reg-head">
         <h3>Team details</h3>
-        <p>Teams of {MIN_TEAM}–{MAX_TEAM}. ₹{fee} per team, returned as Peanuts. Fields marked optional can be left blank.</p>
+        <p>Teams of {MIN_TEAM}–{MAX_TEAM}. ₹{fee} per team, returned as jellos. Fields marked optional can be left blank.</p>
       </div>
 
       <Field id={fieldId('teamName')} label="Team name" error={err('teamName')}>
@@ -115,7 +115,7 @@ export default function RegistrationForm({ fee = 200, leader }) {
       <div className="wide pbj-field">
         <label className="pbj-check">
           <input id={fieldId('agree')} type="checkbox" checked={v.agree} onChange={setTeam('agree')} aria-invalid={err('agree') ? 'true' : undefined} />
-          I’ve read the PBJ rules. Peanuts are virtual and can’t be exchanged for money.
+          I’ve read the PBJ rules. Jellos are virtual and can’t be exchanged for money.
         </label>
         {err('agree') ? <span className="pbj-field-error" role="alert">{err('agree')}</span> : null}
       </div>

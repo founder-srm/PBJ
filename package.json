@@ -7,7 +7,15 @@
     "tokens": "node scripts/build-tokens.mjs",
     "dev": "npm run tokens && next dev",
     "build": "npm run tokens && next build",
-    "start": "next start"
+    "start": "next start",
+    "dry-run:migrate": "node scripts/apply-migration-dry-run.mjs",
+    "dry-run:seed": "node scripts/seed-dry-run.mjs",
+    "dry-run:simulate": "node scripts/simulate-market.mjs",
+    "dry-run:link-leader": "node scripts/link-leader-dry-run.mjs",
+    "test:payout": "node scripts/test-payout.mjs",
+    "test:exchange": "node scripts/test-exchange.mjs",
+    "test:shop": "node scripts/test-shop-concurrency.mjs",
+    "bench": "node --conditions=react-server scripts/bench-dry-run.mjs"
   },
   "dependencies": {
     "@neon/auth": "0.8.2",

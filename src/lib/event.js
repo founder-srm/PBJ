@@ -16,7 +16,13 @@ export const getSchedule = cache(async () => {
 });
 
 export const getSettings = cache(async () => {
-  const [s] = await sql`select fee_paise, fee_grant, invest_budget_min, invest_budget_max, razorpay_page_url from event_settings`;
+  const [s] = await sql`select * from event_settings`;
+  return mapSettings(s);
+});
+
+// event_settings row → settings object. Exported so batched queries (one round trip for a whole page) can
+// include `select * from event_settings` and map it here.
+export function mapSettings(s) {
   return {
     feePaise: Number(s.fee_paise),
     feeRupees: Number(s.fee_paise) / 100,
@@ -24,8 +30,18 @@ export const getSettings = cache(async () => {
     budgetMin: Number(s.invest_budget_min),
     budgetMax: Number(s.invest_budget_max),
     razorpayPageUrl: s.razorpay_page_url,
+    // The Exchange, shop and payout (0006_exchange.sql). Starting balance = feeGrant.
+    perTeamMax: Number(s.invest_per_team_max),
+    startPrice: Number(s.start_price),
+    priceScale: Number(s.price_scale),
+    payoutBase: Number(s.payout_base),
+    payoutK: Number(s.payout_k),
+    payoutMinSd: Number(s.payout_min_sd),
+    absentScore: Number(s.absent_score),
+    surveyAnswers: Number(s.survey_answers),
+    candleSeconds: Number(s.candle_seconds),
   };
-});
+}
 
 // Dates are shown in IST and formatted on the server, so the browser never re-renders them differently.
 const IST = 'Asia/Kolkata';

@@ -1,0 +1,54 @@
+/* Projector board (/board/<token>): fills the screen, big type, no site chrome. Works in both themes and on phones. */
+.board { min-height: 100vh; box-sizing: border-box; padding: clamp(16px, 2.5vw, 40px); display: grid; gap: clamp(16px, 2vw, 28px);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "head head" "candles bars";
+  background: var(--sky); color: var(--ink); font-family: var(--font-sans); }
+.board-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.board-eyebrow { margin: 0; font-size: clamp(15px, 1.2vw, 20px); }
+.board-title { margin: 0; font-family: var(--font-display); font-size: clamp(32px, 4vw, 64px); line-height: 1; font-weight: 700; }
+.board-state { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: clamp(16px, 1.4vw, 24px); }
+.board-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--line-strong); }
+.board-dot.is-open { background: var(--gain); box-shadow: 0 0 0 6px var(--gain-soft); }
+.board-dot.is-paused { background: var(--butter); }
+.board-stale { font-weight: 600; color: var(--ink-muted); font-size: 0.8em; }
+
+.board-panel { background: var(--cloud); border-radius: var(--radius-lg); box-shadow: var(--shadow-cloud); padding: clamp(16px, 1.6vw, 28px); display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; min-height: 0; }
+[data-theme="dark"] .board-panel { box-shadow: inset 0 0 0 1px var(--line), var(--shadow-cloud); }
+.board-candles { grid-area: candles; }
+.board-bars { grid-area: bars; }
+.board-panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.board-panel-head h2 { margin: 0; font-family: var(--font-display); font-size: clamp(22px, 2vw, 36px); font-weight: 700; overflow-wrap: anywhere; }
+.board-sub { color: var(--ink-muted); font-size: clamp(13px, 1vw, 18px); }
+.board-empty { margin: 0; color: var(--ink-muted); font-size: clamp(16px, 1.3vw, 22px); }
+
+.board-ohlc { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.board-ohlc div { display: flex; flex-direction: column; }
+.board-ohlc dt { font-size: clamp(12px, 0.9vw, 16px); font-weight: 700; color: var(--ink-muted); }
+.board-ohlc dd { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(20px, 1.8vw, 34px); font-variant-numeric: tabular-nums; }
+.board-ohlc .up { color: var(--rise); } .board-ohlc .down { color: var(--jelly-text); }
+
+.board-svg { width: 100%; height: auto; display: block; }
+.board-svg .grid { stroke: var(--line); stroke-width: 1; }
+.board-svg .axis { fill: var(--ink-muted); font-size: 20px; font-family: var(--font-sans); }
+.board-svg .candle line { stroke-width: 2; }
+.board-svg .candle.up line { stroke: var(--rise); } .board-svg .candle.up rect { fill: var(--rise); }
+.board-svg .candle.down line { stroke: var(--jelly); } .board-svg .candle.down rect { fill: var(--jelly); }
+
+/* Bars: ranked by price, two columns on a wide screen so ~50 teams fit. */
+.board-barlist { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: var(--space-6); font-size: clamp(12px, 0.85vw, 16px); }
+.board-barlist li { break-inside: avoid; display: grid; grid-template-columns: 2em minmax(0, 1.3fr) minmax(0, 1fr) 3.4em; grid-template-areas: "rank name track price"; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 8px; }
+.board-barlist li.is-pitching { background: var(--butter-soft); outline: 2px solid var(--butter); }
+.board-barlist .rank { grid-area: rank; color: var(--ink-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.board-barlist .name { grid-area: name; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-barlist .track { grid-area: track; position: relative; height: 0.9em; background: var(--surface); border-radius: var(--radius-pill); }
+.board-barlist .fill { position: absolute; inset: 0 auto 0 0; background: var(--jelly); border-radius: inherit; transition: width 600ms ease; }
+.board-barlist .base { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); opacity: 0.5; }
+.board-barlist .price { grid-area: price; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.board-barlist .raised { display: none; }
+
+@media (max-width: 1100px) {
+  .board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "candles" "bars"; }
+}
+@media (max-width: 640px) {
+  .board-barlist { columns: 1; font-size: 14px; }
+  .board-barlist li { grid-template-columns: 2em minmax(0, 1.4fr) minmax(0, 1fr) 3.4em; }
+}

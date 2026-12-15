@@ -7,26 +7,30 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { buildSandwich, blobShadowTexture, DIM } from './sandwich.js';
 
 /* ---------- Keyframes ---------- */
-// Assembled heights (layer centres), slightly overlapped so the fillings look squeezed.
+// The peanut butter is spread on the bottom slice and the jelly under the top slice, so only the two slices move;
+// the fillings (and the strings between them) go with them.
 const Y = {
   bottom: 0,
-  butter: DIM.bread / 2 + DIM.butter / 2 - 0.02,
-  jelly: DIM.bread / 2 + DIM.butter + DIM.jelly / 2 - 0.04,
   top: DIM.bread / 2 + DIM.butter + DIM.jelly + DIM.bread / 2 - 0.06,
 };
-const LAYERS = ['bottom', 'butter', 'jelly', 'top'];
+const LAYERS = ['bottom', 'top'];
+const PI = Math.PI;
 
-// One entry per story chapter: [position, rotation (radians), scale] per layer.
-// 0 hero · 1 problem · 2 Pitch · 3 Build · 4 Jump · 5 assembled finale
+// One entry per story chapter: [position, rotation (radians, XYZ), scale] per slice.
+// 0 hero · 1 problem (the slices part, both spreads curl into balls between them) · 2 Pitch (the peanut-butter
+// ball floats in front of its slice) · 3 Build (both halves open, spreads flat again) · 4 Jump (the jelly ball
+// floats in front of its slice) · 5 closed again
 const K = [
-  { bottom: [[0, Y.bottom, 0], [0, 0, 0], 1], butter: [[0, Y.butter, 0], [0, 0, 0], 1], jelly: [[0, Y.jelly, 0], [0, 0, 0], 1], top: [[0, Y.top, 0], [0, 0, 0], 1] },
-  { bottom: [[0, -1.45, 0], [0.18, 0.2, -0.05], 0.88], butter: [[0, -0.55, 0], [0.3, -0.25, 0.06], 0.88], jelly: [[0, 0.3, 0], [0.38, 0.3, -0.04], 0.88], top: [[0, 1.18, 0], [0.42, -0.15, 0.08], 0.88] },
-  { bottom: [[1.8, -3.6, -2.6], [0.3, 0.4, 0], 0.85], butter: [[-0.2, 0.2, 0.9], [0.8, -0.3, 0], 0.98], jelly: [[1.4, 3.4, -2.6], [0.4, 0.6, 0], 0.85], top: [[-1.6, 3.4, -2.8], [-0.3, -0.4, 0.2], 0.85] },
-  { bottom: [[-0.95, 0.1, 0.4], [1.3, 0.2, 0.1], 0.72], butter: [[0.4, -3.0, -2.8], [0.4, 0.5, 0], 0.8], jelly: [[-0.6, 3.3, -3], [0.5, -0.5, 0], 0.8], top: [[1.0, 0.1, 0.4], [1.3, -0.2, -0.1], 0.72] },
-  { bottom: [[1.6, -3.6, -2.6], [0.3, 0.3, 0], 0.85], butter: [[2.4, -3.2, -3.2], [0.3, -0.4, 0], 0.85], jelly: [[-0.15, 0.25, 1.0], [0.85, 0.3, 0], 0.95], top: [[0.5, 3.4, -2.8], [-0.3, 0.4, 0.2], 0.85] },
-  { bottom: [[0, Y.bottom, 0], [0, 0, 0], 1], butter: [[0, Y.butter, 0], [0, 0, 0], 1], jelly: [[0, Y.jelly, 0], [0, 0, 0], 1], top: [[0, Y.top, 0], [0, 0, 0], 1] },
+  { bottom: [[0, Y.bottom, 0], [0, 0, 0], 1], top: [[0, Y.top, 0], [0, 0, 0], 1] },
+  { bottom: [[0, -1.5, 0], [0.25, 0.2, 0], 0.85], top: [[0, 1.4, 0], [0.3, -0.15, 0], 0.85] },
+  { bottom: [[-0.1, -0.05, 0.6], [1.05, -0.25, 0.05], 1], top: [[1.6, 3.6, -2.6], [-0.6, 0.4, 0.2], 0.85] },
+  { bottom: [[-1.05, -0.1, 0.2], [0.95, 0.15, 0.05], 0.72], top: [[1.05, -0.1, 0.2], [0.95, -0.15, PI], 0.72] },
+  { bottom: [[1.6, -3.6, -2.6], [0.3, 0.3, 0], 0.85], top: [[-0.1, 0.1, 0.6], [1.05, 0.25, PI], 1] },
+  { bottom: [[0, Y.bottom, 0], [0, 0, 0], 1], top: [[0, Y.top, 0], [0, 0, 0], 1] },
 ];
 const LAST = K.length - 1;
+// How far each spread has curled into a ball in each chapter (0 flat on its slice, 1 a floating ball).
+const BALL = { butter: [0, 1, 1, 0, 0, 0], jelly: [0, 1, 0, 0, 1, 0] };
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
@@ -62,9 +66,9 @@ function Sandwich({ progressRef, layout, reduced, lite }) {
   const shadowTex = useMemo(() => blobShadowTexture(), []);
 
   const group = useRef();
-  const refs = { bottom: useRef(), butter: useRef(), jelly: useRef(), top: useRef() };
+  const refs = { bottom: useRef(), top: useRef() };
   const shadow = useRef();
-  const state = useRef({ c: 0, spin: 0 });
+  const state = useRef({ c: 0, spin: 0, energy: { butter: 0, jelly: 0 } });
 
   useFrame((_, dt) => {
     const target = reduced ? 0 : progressRef.current * LAST;
@@ -82,11 +86,18 @@ function Sandwich({ progressRef, layout, reduced, lite }) {
       o.scale.setScalar(k.scale);
     }
 
-    // Jelly wobbles while it has the stage.
-    const jellyStage = Math.max(0, 1 - Math.abs(c - 4));
-    if (refs.jelly.current && !reduced) {
-      refs.jelly.current.scale.y *= 1 + Math.sin(time * 5) * 0.06 * jellyStage;
-      refs.jelly.current.rotation.z += Math.sin(time * 2.2) * 0.04 * jellyStage;
+    // The spreads curl into balls of liquid and back. Any change in how balled-up a spread is kicks its
+    // wobble energy, which then dies away. Reduced motion: no flow, no wobble.
+    const i0 = Math.min(LAST - 1, Math.floor(c));
+    const tb = smooth(clamp01(c - i0));
+    for (const name of ['butter', 'jelly']) {
+      const u = parts[name].ball;
+      const b = BALL[name][i0] + (BALL[name][i0 + 1] - BALL[name][i0]) * tb;
+      const e = s.energy[name] * Math.exp(-dt * 2.2) + Math.abs(b - u.uBall.value) * 4;
+      s.energy[name] = reduced ? 0 : Math.min(1.2, e);
+      u.uBall.value = b;
+      u.uEnergy.value = s.energy[name];
+      u.uTime.value = reduced ? 0 : time;
     }
 
     // The jump: in the last chapter the closed sandwich hops once and lands with a squash.
@@ -120,12 +131,15 @@ function Sandwich({ progressRef, layout, reduced, lite }) {
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
       </mesh>
       <group ref={group}>
-        <mesh ref={refs.bottom} geometry={parts.bread.bottom} material={parts.bread.materials} castShadow receiveShadow />
-        <mesh ref={refs.butter} geometry={parts.butter.geo} material={parts.butter.material} castShadow receiveShadow />
-        <group ref={refs.jelly}>
-          <mesh geometry={parts.jelly.geo} material={parts.jelly.material} castShadow receiveShadow />
+        <group ref={refs.bottom}>
+          <mesh geometry={parts.bread.bottom} material={parts.bread.materials} castShadow receiveShadow />
+          <mesh position={[0, parts.butter.y, 0]} geometry={parts.butter.geo} material={parts.butter.material} customDepthMaterial={parts.butter.depth} castShadow receiveShadow />
         </group>
-        <mesh ref={refs.top} geometry={parts.bread.top} material={parts.bread.materials} castShadow receiveShadow />
+        <group ref={refs.top}>
+          <mesh geometry={parts.bread.top} material={parts.bread.materials} castShadow receiveShadow />
+          {/* Spread side down: the jelly hangs under the top slice. */}
+          <mesh position={[0, parts.jelly.y, 0]} rotation={[0, 0, Math.PI]} geometry={parts.jelly.geo} material={parts.jelly.material} customDepthMaterial={parts.jelly.depth} castShadow receiveShadow />
+        </group>
       </group>
     </>
   );
@@ -145,7 +159,7 @@ function Scene({ compact, ...props }) {
   return (
     <>
       <Environment />
-      <hemisphereLight args={['#eaf6ff', '#b47634', 0.55]} />
+      <hemisphereLight args={['#fff5eb', '#964528', 0.55]} />
       <directionalLight
         position={[-3.5, 6, 4.5]}
         intensity={2.4}
@@ -158,8 +172,10 @@ function Scene({ compact, ...props }) {
         shadow-camera-top={4}
         shadow-camera-bottom={-4}
       />
-      <directionalLight position={[4, 2, -4]} intensity={1.1} color="#9ad8f2" />
+      <directionalLight position={[4, 2, -4]} intensity={1.1} color="#ffd1bc" />
       <pointLight position={[2.5, -1, 3]} intensity={6} distance={10} color="#ffd9b0" />
+      {/* Warm fill from below, so the jelly under the top slice stays red when the sandwich opens. */}
+      <directionalLight position={[0.5, -4, 3]} intensity={1.2} color="#ffd1bc" />
       <Sandwich {...props} layout={layout} />
     </>
   );

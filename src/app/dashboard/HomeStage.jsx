@@ -1,10 +1,9 @@
 // The "What to do now" card on the dashboard home: one panel per effective stage (see src/lib/stage.js).
 // Server component; all dates come from event_schedule and are formatted in IST here.
-import { Button, Countdown } from '../../design-system/components.jsx';
+import { Badge, Button, Countdown, JelloAmount } from '../../design-system/components.jsx';
 import { formatDate, formatDateTime } from '../../lib/event.js';
 import { windowState } from '../../lib/stage.js';
 import { AutoRefresh, CopyCode } from './bits.jsx';
-import InvestPanel from './InvestPanel.jsx';
 import PitchVideoForm from './PitchVideoForm.jsx';
 
 // Badge shown under the team name.
@@ -37,7 +36,7 @@ function Card({ eyebrow = 'What to do now', title, body, children }) {
 }
 
 // videoAccess: result of checkDriveLink() for the saved video link (only checked while under review).
-export default function HomeStage({ stage, team, schedule, settings, live, videoAccess }) {
+export default function HomeStage({ stage, team, schedule, settings, exchange, videoAccess }) {
   const s = schedule;
   switch (stage) {
     case 'pitch_video':
@@ -75,7 +74,7 @@ export default function HomeStage({ stage, team, schedule, settings, live, video
       const pay = windowState(s.payment);
       if (pay === 'closed') return <Card title="Payment has closed" body={`The entry fee was due by ${formatDateTime(s.payment.endsAt)}. Contact the Founders Club team if you’ve already paid.`} />;
       return (
-        <Card title="You’re shortlisted. Pay the entry fee" body={`Pay ₹${settings.feeRupees} by ${formatDateTime(s.payment.endsAt)} to confirm your place. Your team gets ${settings.feeGrant.toLocaleString('en-US')} Peanuts as soon as the payment goes through.`}>
+        <Card title="You’re shortlisted. Pay the entry fee" body={`Pay ₹${settings.feeRupees} by ${formatDateTime(s.payment.endsAt)} to confirm your place. Your team gets ${settings.feeGrant.toLocaleString('en-US')} jellos as soon as the payment goes through.`}>
           <ol className="dash-next-steps">
             <li>Copy your team code. You’ll need to type it on the payment page.</li>
             <li>Pay ₹{settings.feeRupees} on the Razorpay page.</li>
@@ -99,11 +98,7 @@ export default function HomeStage({ stage, team, schedule, settings, live, video
         </Card>
       );
     case 'live':
-      return (
-        <Card eyebrow={live?.venue ? `Live · ${live.venue}` : 'Live'} title="Invest in the team on stage" body="Back the teams pitching in your venue. You can’t invest in a team that has invested in you.">
-          <InvestPanel initial={live} />
-        </Card>
-      );
+      return <LiveCard exchange={exchange} />;
     case 'over':
       return <Card title="PBJ is over" body="Thanks for building with us. Results and the final leaderboard will be shared soon." />;
     case 'finalist':
@@ -117,6 +112,29 @@ export default function HomeStage({ stage, team, schedule, settings, live, video
     default:
       return null;
   }
+}
+
+// During PBJ: where the team stands on the Exchange, with a link to the Invest view.
+function LiveCard({ exchange: ex }) {
+  const fmt = (n) => Number(n).toLocaleString('en-US');
+  if (!ex?.room) return <Card eyebrow="Live" title="PBJ is live" body="Your room will appear here once it’s assigned. Then you can invest in the teams in it." />;
+  const { room, invested, limits } = ex;
+  const title = ex.payout ? 'Day 2 payout is in' : room.state === 'open' ? 'Investing is open' : room.state === 'paused' ? 'Investing is paused' : room.state === 'settled' ? 'Investing has closed' : 'Investing opens soon';
+  const body = ex.payout
+    ? `Your investments returned ${fmt(ex.payout.total)} jellos.`
+    : room.state === 'settled'
+      ? 'Scores come in on Day 2. The better the teams you backed score, the more you get back.'
+      : `Invest ${fmt(limits.min)} to ${fmt(limits.max)} in other teams in ${room.name}, at most ${fmt(limits.perTeam)} in one team.`;
+  return (
+    <Card eyebrow={`Live · ${room.name}`} title={title} body={body}>
+      <div className="dash-live-row">
+        <Badge tone={room.state === 'open' ? 'gain' : 'cloud'}>Investing: {room.stateLabel}</Badge>
+        <span className="note">Invested <JelloAmount value={invested} size="sm" /> of {fmt(limits.max)}</span>
+      </div>
+      {room.state === 'open' && invested < limits.min ? <p className="note">Invest at least {fmt(limits.min)} before investing closes, or the difference is taken from your jellos.</p> : null}
+      <Button href="/dashboard?view=invest">{ex.payout ? 'See your returns' : 'Go to Invest'}</Button>
+    </Card>
+  );
 }
 
 export function formatEventDates(s) {

@@ -26,6 +26,35 @@ export function JellyDrip({ height, className }) {
   );
 }
 
+// A sandwich cut open: peanut butter, jelly (dripping), crumb and crust in wavy layers. Sits on top of the footer so the
+// page ends on the crust. The top is transparent, so whatever ground is above shows through.
+const waveY = (y, amp, seed, i) => Math.round((y + amp * Math.sin(seed + i * 1.35) + amp * 0.4 * Math.sin(seed * 2 + i * 2.9)) * 10) / 10;
+function wave(y, amp, seed) {
+  const n = 12, w = 1920 / n;
+  let d = `M0 ${waveY(y, amp, seed, 0)}`;
+  for (let i = 0; i < n; i++) {
+    const a = waveY(y, amp, seed, i), b = waveY(y, amp, seed, i + 1), mid = i * w + w / 2;
+    d += ` C${mid} ${a} ${mid} ${b} ${(i + 1) * w} ${b}`;
+  }
+  return d + ' L1920 160 L0 160 Z';
+}
+const LAYER_DRIPS = [[150, 22, 30], [395, 30, 52], [610, 18, 20], [780, 24, 40], [1010, 30, 56], [1240, 20, 26], [1480, 26, 46], [1700, 18, 22]];
+export function SandwichLayers({ className }) {
+  return (
+    <svg className={cx('pbj-layers', className)} viewBox="0 0 1920 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path className="l-butter" d={wave(18, 7, 0.4)} />
+      <path className="l-jelly" d={wave(42, 6, 2.1)} />
+      <path className="l-crumb" d={wave(68, 5, 4.3)} />
+      {LAYER_DRIPS.map(([x, w, len], i) => (
+        <g key={i} className="l-jelly">
+          <rect x={x} y="56" width={w} height={len} rx={w / 2} />
+        </g>
+      ))}
+      <path className="l-crust" d={wave(128, 5, 5.7)} />
+    </svg>
+  );
+}
+
 const CLOUD_SETS = {
   hero: [['70%', '18%', 0.55, 0.75], ['58%', '62%', 1.05, 0.95], ['86%', '40%', 0.7, 0.85], ['-10%', '94%', 0.5, 0.5]],
   band: [['78%', '-20%', 0.5, 0.7], ['-4%', '60%', 0.55, 0.5]],
@@ -242,7 +271,7 @@ export function RegistrationForm({ onSubmit, emailDomain = 'srmist.edu.in', fee 
         <div className="pbj-reg-done">
           <Badge tone="gain">Registered</Badge>
           <h3 className="pbj-card-title">{v.team} is in.</h3>
-          <p className="pbj-card-body">Pay the ₹{fee} team fee to receive your 100,000 Peanuts. Your room appears on your dashboard.</p>
+          <p className="pbj-card-body">Pay the ₹{fee} team fee to receive your 100,000 jellos. Your room appears on your dashboard.</p>
           <Button variant="secondary" onClick={() => { setDone(false); setV(init); }}>Register another team</Button>
         </div>
       </div>
@@ -250,14 +279,14 @@ export function RegistrationForm({ onSubmit, emailDomain = 'srmist.edu.in', fee 
   }
   return (
     <form className={cx('pbj', 'pbj-reg', className)} onSubmit={submit} noValidate>
-      <div className="pbj-reg-head"><h3>{title}</h3><p>Teams of 2–4. ₹{fee} per team, returned as Peanuts.</p></div>
+      <div className="pbj-reg-head"><h3>{title}</h3><p>Teams of 2–4. ₹{fee} per team, returned as jellos.</p></div>
       <Field label="Team name" error={errs.team}><Input id="reg-team" value={v.team} onChange={set('team')} placeholder="Night Owls" autoComplete="off" /></Field>
       <Field label="Team size"><Input id="reg-size" as="select" value={v.size} onChange={set('size')} options={[{ value: '2', label: '2 members' }, { value: '3', label: '3 members' }, { value: '4', label: '4 members' }]} /></Field>
       <Field label="Team lead" error={errs.lead}><Input id="reg-lead" value={v.lead} onChange={set('lead')} autoComplete="name" /></Field>
       <Field label="Lead’s college email" hint="We send the wallet login here." error={errs.email}><Input id="reg-email" type="email" value={v.email} onChange={set('email')} placeholder={'you@' + emailDomain} autoComplete="email" /></Field>
       <Field className="wide" label="Teammates" hint="Name and register number, one per line." error={errs.members}><Input id="reg-members" as="textarea" value={v.members} onChange={set('members')} /></Field>
       <div className="wide pbj-field">
-        <label className="pbj-check"><input id="reg-agree" type="checkbox" checked={v.agree} onChange={set('agree')} />I’ve read the PBJ rules. Peanuts are virtual and can’t be exchanged for money.</label>
+        <label className="pbj-check"><input id="reg-agree" type="checkbox" checked={v.agree} onChange={set('agree')} />I’ve read the PBJ rules. Jellos are virtual and can’t be exchanged for money.</label>
         {errs.agree ? <span className="pbj-field-error" role="alert">{errs.agree}</span> : null}
       </div>
       <div className="wide"><Button type="submit" size="lg">Register team</Button></div>
@@ -265,25 +294,28 @@ export function RegistrationForm({ onSubmit, emailDomain = 'srmist.edu.in', fee 
   );
 }
 
-/* ---------- Peanut platform ---------- */
-function PeanutGlyph() {
+/* ---------- Jellos (the in-game currency) ---------- */
+// The currency mark: a jar of jelly with a peanut-gold lid. The outline takes the text colour, so it follows
+// gain/loss colouring with the number.
+function JelloJar() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle className="coin" cx="12" cy="12" r="11" />
-      <circle className="ring" cx="12" cy="12" r="8" />
-      <path className="swirl" d="M7.5 13.5c1.5-3 4.5-3.5 6-2.2 1.3 1.1.6 3.2-1.2 3.2-1.4 0-1.9-1.2-1.3-2" />
+      <path className="glass" d="M7.2 7.4h9.6v.9c1.3.6 2.2 1.9 2.2 3.4v7.4a2.4 2.4 0 0 1-2.4 2.4H7.4A2.4 2.4 0 0 1 5 19.1v-7.4c0-1.5.9-2.8 2.2-3.4z" />
+      <path className="jam" d="M6.6 12.4c1.8-.9 3.6.6 5.4 0s3.6-.9 5.4 0v6.7a.9.9 0 0 1-.9.9H7.5a.9.9 0 0 1-.9-.9z" />
+      <rect className="lid" x="6.3" y="2.6" width="11.4" height="4.8" rx="1.3" />
+      <path className="shine" d="M8.3 13.6v4" />
     </svg>
   );
 }
-export function PeanutAmount({ value = 0, size = 'md', signed, unit, locale, className }) {
+export function JelloAmount({ value = 0, size = 'md', signed, unit, locale, className }) {
   const v = Number(value);
   const sign = signed ? (v > 0 ? '+' : v < 0 ? '−' : '') : v < 0 ? '−' : '';
   const text = sign + fmt(Math.abs(v), locale);
   return (
-    <span className={cx('pbj', 'pbj-peanut', 'pbj-peanut-' + size, signed && v > 0 && 'is-gain', signed && v < 0 && 'is-loss', className)} aria-label={text + ' Peanuts'}>
-      <PeanutGlyph />
+    <span className={cx('pbj', 'pbj-jello', 'pbj-jello-' + size, signed && v > 0 && 'is-gain', signed && v < 0 && 'is-loss', className)} aria-label={text + ' jellos'}>
+      <JelloJar />
       <span aria-hidden="true">{text}</span>
-      {unit ? <span className="pbj-peanut-unit" aria-hidden="true">Peanuts</span> : null}
+      {unit ? <span className="pbj-jello-unit" aria-hidden="true">jellos</span> : null}
     </span>
   );
 }

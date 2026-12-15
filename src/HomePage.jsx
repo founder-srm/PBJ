@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
-  Badge, Button, Clouds, Countdown, DayTimeline, FAQ, JellyDrip, PeanutAmount, StatTile,
+  Badge, Button, Countdown, DayTimeline, FAQ, JellyDrip, JelloAmount, StatTile,
 } from './design-system/components.jsx';
 import { EVENT, DAYS, FAQS } from './content.js';
 import { SiteFooter, SiteHeader, TeamCta } from './site.jsx';
@@ -111,7 +111,7 @@ export default function HomePage() {
         {/* Pinned to the top of the page, not the sticky stage, so it scrolls away. */}
         <JellyDrip className="story-drip" />
         <div className="stage" aria-hidden="true">
-          <Clouds variant="hero" className="stage-clouds" />
+          <div className="stage-plate" />
           {gl && narrow === false ? <Stage progressRef={progress} reduced={reduced} /> : null}
           <ol className="progress-rail">
             {['Start', 'Why', 'P', 'B', 'J', 'Jump'].map((l, i) => (
@@ -123,7 +123,7 @@ export default function HomePage() {
         {/* 0 · Hero */}
         <section className="chapter chapter-hero" id="top">
           <div className="copy">
-            <Badge tone="jelly">Founders Club · Startupathon</Badge>
+            <Badge tone="jello">A Founders Club startupathon</Badge>
             <h1 className="hero-title">Pitch, Build<span>and Jump</span></h1>
             <p className="lead">Three days to build a real startup: pitch it, fund it, ship it, and prove that people want it.</p>
             <div className="actions">
@@ -156,11 +156,11 @@ export default function HomePage() {
             <p className="letter" aria-hidden="true">P</p>
             <p className="eyebrow">Day 1 · Pitch</p>
             <h2>Ninety seconds to make your room believe.</h2>
-            <p>Every team pitches to the other teams in its room. Then the room invests. Your ₹{EVENT.fee} fee comes back as <PeanutAmount value={100000} size="sm" unit />, and you must put 20,000–40,000 of them into teams you believe in.</p>
+            <p>Every team pitches to the other teams in its room. Then the room invests. Your ₹{EVENT.fee} fee comes back as <JelloAmount value={100000} size="sm" unit />, and you must put 20,000–40,000 of them into teams you believe in.</p>
             <ul className="facts">
               <li>Funding lands in a team’s wallet the moment someone invests.</li>
               <li>Share prices rise live on the projector after every window.</li>
-              <li>Back the teams that score well and you earn Peanuts back.</li>
+              <li>Back the teams that score well and you earn jellos back.</li>
             </ul>
           </div>
         </section>
@@ -171,7 +171,7 @@ export default function HomePage() {
             <p className="letter" aria-hidden="true">B</p>
             <p className="eyebrow">Day 1 → Day 2 · Build</p>
             <h2>Ship something people can actually use.</h2>
-            <p>Build all afternoon and overnight. AI and no-code tools are welcome. Spend Peanuts on mentor slots, design help and user testing. Submit your product link by 8:00 on Day 2, when FC seniors evaluate every team.</p>
+            <p>Build all afternoon and overnight. AI and no-code tools are welcome. Spend jellos on mentor slots, design help and user testing. Submit your product link by 8:00 on Day 2, when FC seniors evaluate every team.</p>
             <ul className="facts">
               <li>Judged on the version you submit, not the one in your head.</li>
               <li>Strong scores pay your investors, so funding follows quality.</li>
@@ -187,7 +187,7 @@ export default function HomePage() {
             <h2>Go out and win real users.</h2>
             <p>Every team gets its own PBJ link. A student signs in with their college account, is counted once, and lands on your product. Fake sign-ups and other participants don’t count.</p>
             <ul className="facts">
-              <li>Buy Founders Club posts and broadcasts with your Peanuts.</li>
+              <li>Buy Founders Club posts and broadcasts with your jellos.</li>
               <li>The top 15 by evaluation and verified users reach the finals.</li>
             </ul>
           </div>
