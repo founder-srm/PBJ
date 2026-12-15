@@ -265,7 +265,7 @@ export function RegistrationForm({ onSubmit, emailDomain = 'srmist.edu.in', fee 
   );
 }
 
-/* ---------- Peanut platform ---------- */
+/* ---------- Jellos (the in-game currency; the component keeps its old name) ---------- */
 function PeanutGlyph() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -280,10 +280,10 @@ export function PeanutAmount({ value = 0, size = 'md', signed, unit, locale, cla
   const sign = signed ? (v > 0 ? '+' : v < 0 ? '−' : '') : v < 0 ? '−' : '';
   const text = sign + fmt(Math.abs(v), locale);
   return (
-    <span className={cx('pbj', 'pbj-peanut', 'pbj-peanut-' + size, signed && v > 0 && 'is-gain', signed && v < 0 && 'is-loss', className)} aria-label={text + ' Peanuts'}>
+    <span className={cx('pbj', 'pbj-peanut', 'pbj-peanut-' + size, signed && v > 0 && 'is-gain', signed && v < 0 && 'is-loss', className)} aria-label={text + ' jellos'}>
       <PeanutGlyph />
       <span aria-hidden="true">{text}</span>
-      {unit ? <span className="pbj-peanut-unit" aria-hidden="true">Peanuts</span> : null}
+      {unit ? <span className="pbj-peanut-unit" aria-hidden="true">jellos</span> : null}
     </span>
   );
 }

@@ -140,3 +140,25 @@
 .admin-split { justify-content: space-between; }
 .admin-count + .admin-count::before { content: "· "; }
 .admin-state.is-bad { border-color: var(--jelly); background: var(--jelly-soft); color: var(--jelly-text); }
+
+/* ---------- Exchange, scores & payout, shop ---------- */
+.admin-badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 700; background: var(--surface); color: var(--ink); border: 2px solid var(--line-strong); white-space: nowrap; }
+.admin-badge.is-open { background: var(--gain-soft); border-color: var(--gain); }
+.admin-badge.is-paused { background: var(--butter-soft); border-color: var(--butter); }
+.admin-badge.is-settled { background: var(--surface); color: var(--ink-muted); }
+.admin-badge.is-time { margin-left: var(--space-2); background: var(--butter-soft); border-color: var(--butter); padding: 2px 8px; font-size: 12px; }
+.admin-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
+.admin-check input { width: 18px; height: 18px; accent-color: var(--jelly); }
+.admin-danger { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 2px dashed var(--line-strong); }
+.admin-warn-cell { color: var(--jelly-text); font-weight: 700; }
+.admin-muted { opacity: 0.7; }
+.admin-details summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+.admin-item-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--space-3); align-items: end; margin-top: var(--space-3); }
+.admin-item-form label:not(.admin-check) { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--ink-muted); }
+.admin-item-form .wide { grid-column: 1 / -1; }
+.admin-item-form input:not([type="checkbox"]), .admin-item-form select { min-height: var(--admin-ctl-h); }
+.admin-score-input { width: 6em; }
+.admin-scores { display: flex; flex-direction: column; gap: var(--space-4); align-items: flex-start; }
+.admin-adjust input[name="amount"] { width: 10em; }
+.admin-adjust input[name="reason"] { flex: 1; min-width: 12em; }
+.admin-toolbar-stats.admin-stats-row { order: 0; }

@@ -31,7 +31,7 @@ export default async function AdminTeams({ searchParams }) {
     <>
       <div className="admin-top">
         <h1>Teams</h1>
-        <p className="admin-sub">Review pitch videos and shortlist. Click a team for its contacts, Peanuts and investments. Teams only see the result from the results date (Schedule).</p>
+        <p className="admin-sub">Review pitch videos and shortlist. Click a team for its contacts, jellos (with the full ledger) and investments. Teams only see the result from the results date (Schedule).</p>
       </div>
       {msg ? <p className="admin-msg" role="status">{msg}</p> : null}
       <section className="admin-panel">
@@ -50,7 +50,7 @@ export default async function AdminTeams({ searchParams }) {
         </nav>
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Team</th><th>Code</th><th>Stage</th><th>Video</th><th>Venue</th><th>Peanuts</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Team</th><th>Code</th><th>Stage</th><th>Video</th><th>Venue</th><th>Jellos</th><th>Actions</th></tr></thead>
             <tbody>
               {teams.map((t) => (
                 <tr key={t.id}>

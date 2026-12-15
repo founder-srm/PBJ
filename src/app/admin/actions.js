@@ -49,7 +49,7 @@ export async function withdrawTeam(fd) {
   back(path, rows.length ? `${rows[0].name} withdrawn.` : 'Nothing changed.');
 }
 
-// Mark a shortlisted team paid by hand (e.g. paid outside Razorpay). Grants Peanuts once.
+// Mark a shortlisted team paid by hand (e.g. paid outside Razorpay). Grants the starting jellos once.
 export async function markPaid(fd) {
   const org = await staff();
   const teamId = str(fd, 'teamId'), ref = str(fd, 'ref');
@@ -62,7 +62,7 @@ export async function markPaid(fd) {
   } catch (err) {
     back(path, err?.code === '23505' ? 'That payment reference is already used by another team.' : dbMessage(err));
   }
-  back(path, result.r === 'already_paid' ? 'That team had already paid.' : 'Marked paid. Peanuts granted.');
+  back(path, result.r === 'already_paid' ? 'That team had already paid.' : 'Marked paid. Jellos granted.');
 }
 
 /* ---------- Payments ---------- */
@@ -82,7 +82,7 @@ export async function assignPayment(fd) {
   } catch (err) {
     back('/admin/payments', err?.code === '23505' ? 'That payment is already linked to a team.' : dbMessage(err));
   }
-  back('/admin/payments', result?.r === 'already_paid' ? 'Linked, but that team had already paid: refund this payment in Razorpay.' : 'Payment matched. Peanuts granted.');
+  back('/admin/payments', result?.r === 'already_paid' ? 'Linked, but that team had already paid: refund this payment in Razorpay.' : 'Payment matched. Jellos granted.');
 }
 
 export async function ignorePayment(fd) {
@@ -114,17 +114,35 @@ const settingsSchema = z.object({
   feeGrant: z.coerce.number().int().positive(),
   budgetMin: z.coerce.number().int().min(0),
   budgetMax: z.coerce.number().int().positive(),
+  perTeamMax: z.coerce.number().int().positive(),
+  startPrice: z.coerce.number().positive(),
+  priceScale: z.coerce.number().int().positive(),
+  payoutBase: z.coerce.number().positive(),
+  payoutK: z.coerce.number().min(0),
+  payoutMinSd: z.coerce.number().positive(),
+  absentScore: z.coerce.number().min(0).max(10),
+  surveyAnswers: z.coerce.number().int().positive(),
+  candleSeconds: z.coerce.number().int().min(5).max(600),
   razorpayPageUrl: z.union([z.literal(''), z.url().startsWith('https://')]),
 }).refine((s) => s.budgetMax >= s.budgetMin, 'The budget maximum must be at least the minimum.');
 
+const SETTINGS_KEYS = ['feeRupees', 'feeGrant', 'budgetMin', 'budgetMax', 'perTeamMax', 'startPrice', 'priceScale', 'payoutBase', 'payoutK', 'payoutMinSd', 'absentScore', 'surveyAnswers', 'candleSeconds', 'razorpayPageUrl'];
+
 export async function saveSettings(fd) {
   await staff();
-  const r = settingsSchema.safeParse(Object.fromEntries(['feeRupees', 'feeGrant', 'budgetMin', 'budgetMax', 'razorpayPageUrl'].map((k) => [k, str(fd, k)])));
+  const r = settingsSchema.safeParse(Object.fromEntries(SETTINGS_KEYS.map((k) => [k, str(fd, k)])));
   if (!r.success) back('/admin/schedule', r.error.issues[0].message);
   const s = r.data;
-  await sql`
-    update event_settings set fee_paise = ${s.feeRupees * 100}, fee_grant = ${s.feeGrant}, invest_budget_min = ${s.budgetMin},
-      invest_budget_max = ${s.budgetMax}, razorpay_page_url = ${s.razorpayPageUrl || null}, updated_at = now()`;
+  try {
+    await sql`
+      update event_settings set fee_paise = ${s.feeRupees * 100}, fee_grant = ${s.feeGrant}, invest_budget_min = ${s.budgetMin},
+        invest_budget_max = ${s.budgetMax}, invest_per_team_max = ${s.perTeamMax}, start_price = ${s.startPrice}, price_scale = ${s.priceScale},
+        payout_base = ${s.payoutBase}, payout_k = ${s.payoutK}, payout_min_sd = ${s.payoutMinSd}, absent_score = ${s.absentScore},
+        survey_answers = ${s.surveyAnswers}, candle_seconds = ${s.candleSeconds},
+        razorpay_page_url = ${s.razorpayPageUrl || null}, updated_at = now()`;
+  } catch (err) {
+    back('/admin/schedule', dbMessage(err));
+  }
   back('/admin/schedule', 'Settings saved.');
 }
 
@@ -149,7 +167,12 @@ export async function assignVenue(fd) {
   if (!uuid.safeParse(teamId).success || (roomId && !uuid.safeParse(roomId).success)) back(path, 'Invalid request.');
   const [open] = await sql`select 1 as x from pitches where team_id = ${teamId} and ended_at is null`;
   if (open) back(path, 'End that team’s pitch before moving it.');
-  const rows = await sql`update teams set room_id = ${roomId || null} where id = ${teamId} returning name`;
+  let rows;
+  try {
+    rows = await sql`update teams set room_id = ${roomId || null} where id = ${teamId} returning name`;
+  } catch (err) {
+    back(path, dbMessage(err)); // e.g. has_positions: a team that has invested can't change rooms
+  }
   back(path, rows.length ? `${rows[0].name} ${roomId ? 'assigned' : 'unassigned'}.` : 'Team not found.');
 }
 
@@ -176,10 +199,14 @@ export async function autoAssignVenues(fd) {
   // Each team goes to the venue with the fewest teams, so sizes differ by at most one where the starting sizes allow it.
   const { assignments, sizes: load } = divideEvenly(rooms.map((r) => ({ ...r, n: mode === 'all' ? 0 : r.n })), teams.map((t) => t.id));
   const ids = assignments.map((a) => a.teamId), roomIds = assignments.map((a) => a.roomId);
-  await sql`
-    update teams t set room_id = v.room_id
-    from unnest(${ids}::uuid[], ${roomIds}::uuid[]) as v(team_id, room_id)
-    where t.id = v.team_id`;
+  try {
+    await sql`
+      update teams t set room_id = v.room_id
+      from unnest(${ids}::uuid[], ${roomIds}::uuid[]) as v(team_id, room_id)
+      where t.id = v.team_id`;
+  } catch (err) {
+    back('/admin/venues', dbMessage(err)); // reshuffling is refused once teams have invested
+  }
   back('/admin/venues', `Placed ${ids.length} team${ids.length === 1 ? '' : 's'}: ${load.map((r) => `${r.name} ${r.n}`).join(', ')}.`);
 }
 

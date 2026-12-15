@@ -16,7 +16,7 @@ export const getSchedule = cache(async () => {
 });
 
 export const getSettings = cache(async () => {
-  const [s] = await sql`select fee_paise, fee_grant, invest_budget_min, invest_budget_max, razorpay_page_url from event_settings`;
+  const [s] = await sql`select * from event_settings`;
   return {
     feePaise: Number(s.fee_paise),
     feeRupees: Number(s.fee_paise) / 100,
@@ -24,6 +24,16 @@ export const getSettings = cache(async () => {
     budgetMin: Number(s.invest_budget_min),
     budgetMax: Number(s.invest_budget_max),
     razorpayPageUrl: s.razorpay_page_url,
+    // The Exchange, shop and payout (0006_exchange.sql). Starting balance = feeGrant.
+    perTeamMax: Number(s.invest_per_team_max),
+    startPrice: Number(s.start_price),
+    priceScale: Number(s.price_scale),
+    payoutBase: Number(s.payout_base),
+    payoutK: Number(s.payout_k),
+    payoutMinSd: Number(s.payout_min_sd),
+    absentScore: Number(s.absent_score),
+    surveyAnswers: Number(s.survey_answers),
+    candleSeconds: Number(s.candle_seconds),
   };
 });
 

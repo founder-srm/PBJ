@@ -68,11 +68,21 @@ export default async function AdminSchedule({ searchParams }) {
         <h2>Settings</h2>
         <div className="admin-fields">
           <label className="admin-field">Entry fee (₹)<input type="number" name="feeRupees" min="1" step="1" defaultValue={s.feeRupees} required /></label>
-          <label className="admin-field">Peanuts granted on payment<input type="number" name="feeGrant" min="1" step="1" defaultValue={s.feeGrant} required /></label>
-          <label className="admin-field">Investing target (minimum)<input type="number" name="budgetMin" min="0" step="1" defaultValue={s.budgetMin} required /></label>
-          <label className="admin-field">Investing budget (maximum)<input type="number" name="budgetMax" min="1" step="1" defaultValue={s.budgetMax} required /></label>
+          <label className="admin-field">Starting jellos (granted on payment)<input type="number" name="feeGrant" min="1" step="1" defaultValue={s.feeGrant} required /></label>
+          <label className="admin-field">Minimum invested (shortfall is burned)<input type="number" name="budgetMin" min="0" step="1" defaultValue={s.budgetMin} required /></label>
+          <label className="admin-field">Maximum invested in total<input type="number" name="budgetMax" min="1" step="1" defaultValue={s.budgetMax} required /></label>
+          <label className="admin-field">Maximum in one team<input type="number" name="perTeamMax" min="1" step="1" defaultValue={s.perTeamMax} required /></label>
+          <label className="admin-field">Starting share price<input type="number" name="startPrice" min="0.01" step="0.01" defaultValue={s.startPrice} required /></label>
+          <label className="admin-field">Price scale (jellos to double the price)<input type="number" name="priceScale" min="1" step="1" defaultValue={s.priceScale} required /></label>
+          <label className="admin-field">Payout: average per share<input type="number" name="payoutBase" min="0.01" step="0.01" defaultValue={s.payoutBase} required /></label>
+          <label className="admin-field">Payout: spread (k)<input type="number" name="payoutK" min="0" step="0.01" defaultValue={s.payoutK} required /></label>
+          <label className="admin-field">Payout: minimum SD<input type="number" name="payoutMinSd" min="0.01" step="0.01" defaultValue={s.payoutMinSd} required /></label>
+          <label className="admin-field">Score for absent teams (/10)<input type="number" name="absentScore" min="0" max="10" step="0.01" defaultValue={s.absentScore} required /></label>
+          <label className="admin-field">Answers per quick survey<input type="number" name="surveyAnswers" min="1" step="1" defaultValue={s.surveyAnswers} required /></label>
+          <label className="admin-field">Board candle (seconds)<input type="number" name="candleSeconds" min="5" max="600" step="1" defaultValue={s.candleSeconds} required /></label>
           <label className="admin-field admin-field-wide">Razorpay Payment Page URL<input type="url" name="razorpayPageUrl" placeholder="https://rzp.io/…" defaultValue={s.razorpayPageUrl ?? ''} /></label>
         </div>
+        <p className="admin-sub">Share price = starting price × (1 + jellos invested in the team ÷ price scale). Payout per share = average × e^(k·z) ÷ the room’s mean of that, where z = (score − mean) ÷ max(SD, minimum SD). Changing these mid-event changes prices and payouts for everyone.</p>
         <p className="admin-sub">The Payment Page needs a required field labelled “Team code”, and its amount must match the fee here, or payments won’t match automatically.</p>
         <div><button className="admin-btn admin-btn-primary" type="submit">Save settings</button></div>
       </form>

@@ -61,10 +61,91 @@
     border-right: 0; border-top: 1px solid var(--line); overflow: visible;
   }
   .dash-side-title, .dash-side-foot { display: none; }
-  .dash-side-nav { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-  .dash-side-link { padding: 12px 4px; border-radius: var(--radius-pill); text-align: center; font-size: 13px; line-height: 1.2; }
+  .dash-side-nav { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
+  .dash-side-link { padding: 12px 2px; border-radius: var(--radius-pill); text-align: center; font-size: 12px; line-height: 1.2; }
+  .dash-side-long.has-short { display: none; }
+  .dash-side-link .dash-side-short { display: inline; }
   .dash-view-title { font-size: 34px; }
   .dash-budget { grid-template-columns: 1fr; }
   .dash-code code { font-size: 22px; }
 }
 .dash-alert { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border: 2px solid var(--jelly); background: var(--jelly-soft); font-weight: 600; }
+
+/* ---------- The PBJ Exchange, shop and surveys (Invest / Shop / Surveys views) ---------- */
+.dash-side-short { display: none; }
+.dash-locked { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink-muted); font-size: 15px; }
+.dash-live-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+.ex { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+.ex-wallet { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.ex-wallet > div { background: var(--cloud); border-radius: var(--radius-md); padding: var(--space-4); display: flex; flex-direction: column; gap: 6px; min-width: 0; box-shadow: var(--shadow-cloud); }
+.ex-wallet dt { font-size: 14px; font-weight: 700; color: var(--ink-muted); }
+.ex-wallet dd { margin: 0; }
+.ex-note { margin: 0; color: var(--ink-muted); font-size: 15px; line-height: 1.45; }
+.ex-wallet .ex-note { font-size: 13px; }
+.ex-meter { position: relative; display: block; height: 8px; border-radius: var(--radius-pill); background: var(--surface); overflow: visible; }
+.ex-meter-fill { display: block; height: 100%; border-radius: inherit; background: var(--butter); }
+.ex-meter-fill.is-ok { background: var(--gain); }
+.ex-meter-min { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); border-radius: 1px; }
+.ex-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); color: var(--ink); font-size: 15px; }
+.ex-warn { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--butter-soft); color: var(--ink); font-weight: 600; border-left: 6px solid var(--butter); }
+.ex-section { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.ex-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ex-h { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--ink); }
+.ex-search { max-width: 260px; }
+.ex-total { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--ink); }
+.ex-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.ex-row { background: var(--cloud); border-radius: var(--radius-md); box-shadow: var(--shadow-cloud); min-width: 0; }
+.ex-row.is-open { outline: 2px solid var(--line-strong); }
+.ex-row-btn { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name price" "mine mine"; align-items: center; gap: 2px var(--space-3); padding: var(--space-3) var(--space-4); background: none; border: 0; border-radius: inherit; text-align: left; color: var(--ink); font: inherit; cursor: pointer; min-height: 56px; }
+.ex-row-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ex-name { grid-area: name; font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+.ex-price { grid-area: price; font-family: var(--font-display); font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.ex-mine { grid-area: mine; font-size: 13px; font-weight: 700; color: var(--butter-text); }
+.ex-row-static { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name amt" "meta meta"; gap: 2px var(--space-3); padding: var(--space-3) var(--space-4); }
+.ex-row-static .ex-meta { grid-area: meta; }
+.ex-amt { grid-area: amt; }
+.ex-meta { margin: 0; color: var(--ink-muted); font-size: 14px; }
+.ex-detail { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); }
+.ex-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); max-width: 480px; }
+.ex-label { font-weight: 700; font-size: 14px; color: var(--ink); }
+.ex-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.ex-hint { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 1.45; }
+.ex-msg { margin: 0; font-weight: 600; color: var(--ink); }
+.ex-msg.is-error { color: var(--jelly-text); }
+.ex-empty { margin: 0; color: var(--ink-muted); padding: var(--space-3) 0; list-style: none; }
+
+.shop-list, .sv-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); }
+.shop-item, .sv-card { background: var(--cloud); border-radius: var(--radius-lg); box-shadow: var(--shadow-cloud); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.shop-item.is-sold_out, .shop-item.is-closed { opacity: 0.75; }
+.shop-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.shop-name { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.shop-desc { margin: 0; color: var(--ink); font-size: 15px; line-height: 1.45; }
+.shop-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); color: var(--ink-muted); font-size: 14px; }
+.shop-buy, .shop-confirm, .shop-survey { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
+.shop-confirm p { margin: 0; color: var(--ink); }
+.shop-survey { align-items: stretch; }
+.shop-q { border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); margin: 0; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.shop-q legend { font-weight: 700; padding: 0 4px; color: var(--ink); }
+.shop-msg { margin: 0; font-weight: 600; color: var(--ink); }
+
+.sv-list { grid-template-columns: 1fr; }
+.sv-pay { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--ink); }
+.sv-form { display: flex; flex-direction: column; gap: var(--space-4); }
+.sv-q { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.sv-q legend { font-weight: 700; color: var(--ink); margin-bottom: var(--space-2); }
+.sv-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sv-option { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: var(--radius-pill); border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 600; }
+.sv-option:has(input:checked) { border-color: var(--ink); background: var(--butter-soft); }
+.sv-option input { accent-color: var(--jelly); }
+.sv-table-wrap { overflow-x: auto; }
+.sv-table { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--ink); }
+.sv-table th { text-align: left; padding: 8px; border-bottom: 2px solid var(--line); color: var(--ink-muted); font-size: 13px; }
+.sv-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .ex-wallet { grid-template-columns: 1fr; }
+  .ex-h { font-size: 22px; }
+  .ex-search { max-width: none; width: 100%; }
+  .shop-item, .sv-card { padding: var(--space-4); }
+}

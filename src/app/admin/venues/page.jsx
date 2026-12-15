@@ -15,8 +15,13 @@ export default async function AdminVenues({ searchParams }) {
     left join pitches p on p.room_id = r.id and p.ended_at is null
     left join teams pt on pt.id = p.team_id
     order by r.name`;
+  // extra_time: bought "Extra pitch time" in the shop → pitches for 3 minutes instead of 2.
   const teams = await sql`
-    select id, name, room_id from teams where stage in ('paid', 'finalist', 'winner') order by name`;
+    select t.id, t.name, t.room_id, exists (
+      select 1 from purchases p join shop_items i on i.id = p.item_id
+      where p.team_id = t.id and i.item_kind = 'extra_time' and p.status <> 'cancelled'
+    ) as extra_time
+    from teams t where t.stage in ('paid', 'finalist', 'winner') order by t.name`;
   const unassigned = teams.filter((t) => !t.room_id);
   const anyPitching = rooms.some((r) => r.pitching);
 
@@ -24,7 +29,7 @@ export default async function AdminVenues({ searchParams }) {
     <>
       <div className="admin-top">
         <h1>Venues</h1>
-        <p className="admin-sub">Assign paid teams to venues by hand or divide them automatically, then start each team’s pitch. While a team pitches, the other teams in its venue can invest in it.</p>
+        <p className="admin-sub">Assign paid teams to venues by hand or divide them automatically, then start each team’s pitch. The projector board shows the price of the team pitching. Teams marked <b>3 min</b> bought extra pitch time. A team can’t change venue once it has invested or been invested in.</p>
       </div>
       {msg ? <p className="admin-msg" role="status">{msg}</p> : null}
 
@@ -90,6 +95,7 @@ export default async function AdminVenues({ searchParams }) {
                   {r.pitching ? (
                     <p className="admin-pitching">
                       <Link href={`/admin/teams/${r.pitching_id}`}>{r.pitching}</Link>
+                      {teams.find((t) => t.id === r.pitching_id)?.extra_time ? <span className="admin-badge is-time">3 min</span> : null}
                       <span className="admin-sub"> since {formatDateTime(new Date(r.started_at))}</span>
                     </p>
                   ) : null}
@@ -98,7 +104,7 @@ export default async function AdminVenues({ searchParams }) {
                       <input type="hidden" name="roomId" value={r.id} />
                       <select name="teamId" aria-label={`Team to pitch in ${r.name}`} required defaultValue="" disabled={!here.length}>
                         <option value="" disabled>{here.length ? 'Choose a team' : 'No teams here'}</option>
-                        {here.filter((t) => t.id !== r.pitching_id).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                        {here.filter((t) => t.id !== r.pitching_id).map((t) => <option key={t.id} value={t.id}>{t.name}{t.extra_time ? ' (3 min)' : ''}</option>)}
                       </select>
                       <button className="admin-btn admin-btn-primary" type="submit" disabled={!here.length}>{r.pitching ? 'Next pitch' : 'Start pitch'}</button>
                     </form>
@@ -115,6 +121,7 @@ export default async function AdminVenues({ searchParams }) {
                   {here.map((t) => (
                     <li key={t.id}>
                       <Link href={`/admin/teams/${t.id}`}>{t.name}</Link>
+                      {t.extra_time ? <span className="admin-badge is-time" title="Bought extra pitch time">3 min</span> : null}
                       <MoveForm team={t} rooms={rooms} label="Move" />
                     </li>
                   ))}
