@@ -9,6 +9,12 @@ import { importScores, runPayout, saveScores } from '../exchange-actions.js';
 export const dynamic = 'force-dynamic';
 
 const fmt = (n) => Number(n).toLocaleString('en-US');
+// Preview order: teams still without a score first (so organisers see who's left), then by payout per share.
+const missingFirstThenPayout = (a, b) => {
+  const ma = a.effective_score == null, mb = b.effective_score == null;
+  if (ma !== mb) return ma ? -1 : 1;
+  return Number(b.payout_per_share ?? 0) - Number(a.payout_per_share ?? 0) || a.name.localeCompare(b.name);
+};
 const pps = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 
 // Day 2: type each team's score out of 10 (or mark it absent), preview what every share pays, then run the
@@ -33,6 +39,7 @@ export default async function AdminScores({ searchParams }) {
       from payout_teams pt join teams t on t.id = pt.team_id where pt.room_id = ${room.id} order by pt.payout_per_share desc` : [],
   ]);
   const missing = preview.filter((p) => p.effective_score == null).length;
+  const waiting = !room.payout_at && missing > 0;
   const rows = room.payout_at ? paid : [...preview].sort((a, b) => a.name.localeCompare(b.name));
   const total = rows.reduce((s, r) => s + Number(r.payout), 0);
 
@@ -99,19 +106,25 @@ export default async function AdminScores({ searchParams }) {
       )}
 
       <section className="admin-panel">
-        <h2>{room.payout_at ? 'Payout' : 'Preview'} <span className="admin-count">{fmt(total)} jellos in total</span></h2>
-        {missing && !room.payout_at ? <p className="admin-sub">The preview fills in when every team has a score or is marked absent.</p> : null}
+        {/* Per-share payouts compare every team with the room's mean and spread, so nothing can be worked out
+            until every team in the room has a score or is marked absent. Until then show "—", not 0. */}
+        <h2>{room.payout_at ? 'Payout' : 'Preview'} <span className="admin-count">{waiting ? `waiting for ${missing} ${missing === 1 ? 'score' : 'scores'}` : `${fmt(total)} jellos in total`}</span></h2>
+        {waiting ? (
+          <p className="admin-sub">
+            Each team’s payout depends on how its score compares with every other team in {room.name}, so the numbers appear once all {preview.length} teams have a score or are marked absent. {missing} still {missing === 1 ? 'needs one' : 'need one'}; they’re listed first.
+          </p>
+        ) : null}
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead><tr><th>Team</th><th>Score</th><th>Per share</th><th>Shares held by investors</th><th>Pays out</th></tr></thead>
             <tbody>
-              {[...rows].sort((a, b) => Number(b.payout_per_share ?? 0) - Number(a.payout_per_share ?? 0)).map((t) => (
+              {[...rows].sort(missingFirstThenPayout).map((t) => (
                 <tr key={t.team_id}>
                   <td>{t.name}</td>
-                  <td>{t.absent ? 'Absent' : t.score == null ? '—' : Number(t.score)}</td>
+                  <td>{t.absent ? 'Absent' : t.score == null ? <span className="admin-warn-cell">No score yet</span> : Number(t.score)}</td>
                   <td>{pps(t.payout_per_share)}</td>
                   <td>{Number(t.shares_out).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
-                  <td><JelloAmount value={Number(t.payout)} size="sm" /></td>
+                  <td>{waiting ? '—' : <JelloAmount value={Number(t.payout)} size="sm" />}</td>
                 </tr>
               ))}
             </tbody>
